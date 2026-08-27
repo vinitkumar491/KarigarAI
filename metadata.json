@@ -1,0 +1,7 @@
+{
+  "name": "KarigarAI — Artisan Commerce Platform",
+  "description": "AI-Powered Market Linkage & Smart Cataloging Platform for Artisans (Ministry of Social Justice and Empowerment)",
+  "requestFramePermissions": ["camera", "microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
+
