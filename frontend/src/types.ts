@@ -329,3 +329,27 @@ export interface AIPricingResponse {
     recommendedMarginPercentage: number;
   };
 }
+
+export interface ChatMessage {
+  id: string;
+  conversationId: string;
+  senderId: string;
+  senderRole: UserRole;
+  text: string;
+  timestamp: string;
+  isRead: boolean;
+  inquiryId?: string;
+}
+
+export interface ChatConversation {
+  id: string;
+  participantId: string;
+  participantName: string;
+  participantRole: UserRole;
+  participantAvatar: string;
+  participantOrg?: string;
+  lastMessage?: ChatMessage;
+  unreadCount: number;
+  updatedAt: string;
+  productId?: string;
+}

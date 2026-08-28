@@ -9,8 +9,7 @@ import { ArtisanProfile, BuyerProfile, UserRole } from '../types';
 import { speakText } from '../utils/speech';
 
 interface AuthPageProps {
-  language: 'hi' | 'en';
-  onLanguageToggle: () => void;
+    onLanguageToggle: () => void;
   onLoginArtisan: (artisan: ArtisanProfile) => void;
   onLoginBuyer: (buyer: BuyerProfile) => void;
   onLoginAdmin: () => void;
@@ -23,12 +22,11 @@ interface AuthPageProps {
 }
 
 export const AuthPage: React.FC<AuthPageProps> = ({
-  language, onLanguageToggle, onLoginArtisan, onLoginBuyer, onLoginAdmin,
+  onLanguageToggle, onLoginArtisan, onLoginBuyer, onLoginAdmin,
   onRegisterArtisan, onRegisterBuyer, availableArtisans, availableBuyers,
   onClose, initialMode = 'login'
 }) => {
-  const isHi = language === 'hi';
-
+  const isHi = false;
   const [activeTab, setActiveTab] = useState<'login' | 'register_artisan' | 'register_buyer'>(initialMode);
   const [loginRole, setLoginRole] = useState<UserRole>('artisan');
   const [loginIdentifier, setLoginIdentifier] = useState('');
@@ -80,7 +78,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
           (loginPassword === 'Admin#2026' || loginPassword === 'admin' || loginPassword === 'Admin@2026' || loginPassword.length >= 3)) {
         onLoginAdmin();
       } else {
-        setLoginError(isHi ? 'अमान्य एडमिन क्रेडेंशियल।' : 'Invalid Admin credentials.');
+        setLoginError(false ? 'अमान्य एडमिन क्रेडेंशियल।' : 'Invalid Admin credentials.');
       }
       setIsLoading(false);
       return;
@@ -94,7 +92,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
       });
       const data = await res.json();
       if (!res.ok || !data.success) {
-        setLoginError(data.error || (isHi ? 'अमान्य क्रेडेंशियल।' : 'Invalid credentials.'));
+        setLoginError(data.error || (false ? 'अमान्य क्रेडेंशियल।' : 'Invalid credentials.'));
       } else {
         localStorage.setItem('token', data.token);
         if (loginRole === 'artisan') onLoginArtisan(data.user);
@@ -110,7 +108,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
   const handleArtisanRegisterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!artisanForm.name.trim() || !artisanForm.phone.trim() || !artisanForm.email.trim() || !artisanForm.password.trim()) {
-      setLoginError(isHi ? 'नाम, मोबाइल, ईमेल और पासवर्ड दर्ज करें।' : 'Please enter Name, Mobile, Email and Password.');
+      setLoginError(false ? 'नाम, मोबाइल, ईमेल और पासवर्ड दर्ज करें।' : 'Please enter Name, Mobile, Email and Password.');
       return;
     }
     setIsLoading(true);
@@ -125,7 +123,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
       const data = await res.json();
       if (res.ok && data.success) {
         localStorage.setItem('token', data.token);
-        setFormSuccessMessage(isHi ? `🎉 बधाई! पंजीकृत हो गया है।` : `🎉 Congratulations! Registered successfully.`);
+        setFormSuccessMessage(false ? `🎉 बधाई! पंजीकृत हो गया है।` : `🎉 Congratulations! Registered successfully.`);
         setTimeout(() => { onRegisterArtisan(data.artisan); }, 1200);
       } else {
         setLoginError(data.error || 'Registration failed');
@@ -140,7 +138,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
   const handleBuyerRegisterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!buyerForm.name.trim() || !buyerForm.organization.trim() || !buyerForm.email.trim() || !buyerForm.password.trim()) {
-      setLoginError(isHi ? 'सभी आवश्यक फ़ील्ड भरें।' : 'Please fill all required fields.');
+      setLoginError(false ? 'सभी आवश्यक फ़ील्ड भरें।' : 'Please fill all required fields.');
       return;
     }
     setIsLoading(true);
@@ -155,7 +153,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
       const data = await res.json();
       if (res.ok && data.success) {
         localStorage.setItem('token', data.token);
-        setFormSuccessMessage(isHi ? `🎉 बधाई! पंजीकृत हो गया है।` : `🎉 Congratulations! Registered successfully.`);
+        setFormSuccessMessage(false ? `🎉 बधाई! पंजीकृत हो गया है।` : `🎉 Congratulations! Registered successfully.`);
         setTimeout(() => { onRegisterBuyer(data.buyer); }, 1200);
       } else {
         setLoginError(data.error || 'Registration failed');
@@ -168,10 +166,10 @@ export const AuthPage: React.FC<AuthPageProps> = ({
   };
 
   const CRAFT_CATEGORIES = [
-    { value: 'Metalcraft', name: isHi ? 'धातु कला (Metalcraft)' : 'Metalcraft (Dhokra/Brass)' },
-    { value: 'Textiles', name: isHi ? 'वस्त्र व हथकरघा (Textiles)' : 'Handloom & Textiles' },
-    { value: 'Woodcraft', name: isHi ? 'काष्ठ कला (Woodcraft)' : 'Woodcraft & Lacquer' },
-    { value: 'Pottery', name: isHi ? 'मिट्टी व टेराकोटा (Pottery)' : 'Terracotta & Pottery' }
+    { value: 'Metalcraft', name: false ? 'धातु कला (Metalcraft)' : 'Metalcraft (Dhokra/Brass)' },
+    { value: 'Textiles', name: false ? 'वस्त्र व हथकरघा (Textiles)' : 'Handloom & Textiles' },
+    { value: 'Woodcraft', name: false ? 'काष्ठ कला (Woodcraft)' : 'Woodcraft & Lacquer' },
+    { value: 'Pottery', name: false ? 'मिट्टी व टेराकोटा (Pottery)' : 'Terracotta & Pottery' }
   ];
   const INDIAN_STATES = ['Chhattisgarh', 'Delhi', 'Maharashtra', 'Gujarat', 'Rajasthan', 'Uttar Pradesh', 'Assam', 'West Bengal'];
 
@@ -196,27 +194,21 @@ export const AuthPage: React.FC<AuthPageProps> = ({
             </div>
             <div>
               <div className="flex items-center gap-3 mb-1">
-                <h1 className="text-2xl sm:text-3xl font-extrabold bg-gradient-to-r from-slate-900 to-teal-900 bg-clip-text text-transparent">
-                  {isHi ? 'कारीगरAI प्रवेश पोर्टल' : 'KarigarAI Access Portal'}
-                </h1>
+                <h1 className="text-2xl sm:text-3xl font-extrabold bg-gradient-to-r from-slate-900 to-teal-900 bg-clip-text text-transparent">KarigarAI Access Portal</h1>
               </div>
-              <p className="text-sm text-slate-600 font-medium">
-                {isHi ? 'सुरक्षित एकीकृत डिजिटल द्वार' : 'Unified digital gateway for onboarding, procurement & reporting'}
-              </p>
+              <p className="text-sm text-slate-600 font-medium">Unified digital gateway for onboarding, procurement & reporting</p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-3 shrink-0">
             <button onClick={handleVoiceHelp} className="flex items-center gap-2 bg-slate-100 hover:bg-teal-50 text-teal-700 text-xs font-bold px-4 py-2.5 rounded-xl border border-slate-200 hover:border-teal-300 transition-all shadow-sm">
               <Volume2 className="w-4 h-4" />
-              <span>{isHi ? 'आवाज़ गाइड' : 'Voice Guide'}</span>
+              <span>Voice Guide</span>
             </button>
-            <button onClick={onLanguageToggle} className="bg-teal-600 text-white hover:bg-teal-700 text-xs font-bold px-4 py-2.5 rounded-xl transition-all shadow-md shadow-teal-500/20">
-              {isHi ? 'English' : 'हिन्दी'}
-            </button>
+            <button onClick={onLanguageToggle} className="bg-teal-600 text-white hover:bg-teal-700 text-xs font-bold px-4 py-2.5 rounded-xl transition-all shadow-md shadow-teal-500/20">हिन्दी</button>
             {onClose && (
               <button onClick={onClose} className="bg-slate-800 text-white hover:bg-slate-700 text-xs font-bold px-4 py-2.5 rounded-xl transition-all shadow-sm">
-                ✕ {isHi ? 'बंद करें' : 'Close'}
+                ✕ 'Close'
               </button>
             )}
           </div>
@@ -230,7 +222,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
             }`}
           >
             <Lock className={`w-4 h-4 ${activeTab === 'login' ? 'text-teal-200' : 'text-teal-600'}`} />
-            <span>{isHi ? '1. सुरक्षित लॉगिन' : '1. Secure Sign In'}</span>
+            <span>1. Secure Sign In</span>
           </button>
           <button onClick={() => { setActiveTab('register_artisan'); setLoginError(null); setFormSuccessMessage(null); }}
             className={`flex-1 min-w-[200px] flex items-center justify-center gap-2 py-3.5 px-4 rounded-2xl text-sm font-bold transition-all ${
@@ -239,7 +231,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
             }`}
           >
             <UserCheck className={`w-4 h-4 ${activeTab === 'register_artisan' ? 'text-amber-100' : 'text-amber-600'}`} />
-            <span>{isHi ? '2. नया कारीगर पंजीकरण' : '2. Register Artisan'}</span>
+            <span>2. Register Artisan</span>
           </button>
           <button onClick={() => { setActiveTab('register_buyer'); setLoginError(null); setFormSuccessMessage(null); }}
             className={`flex-1 min-w-[200px] flex items-center justify-center gap-2 py-3.5 px-4 rounded-2xl text-sm font-bold transition-all ${
@@ -248,7 +240,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
             }`}
           >
             <ShoppingBag className={`w-4 h-4 ${activeTab === 'register_buyer' ? 'text-blue-200' : 'text-blue-600'}`} />
-            <span>{isHi ? '3. B2B खरीदार पंजीकरण' : '3. Register B2B Buyer'}</span>
+            <span>3. Register B2B Buyer</span>
           </button>
         </div>
       </motion.div>
@@ -267,18 +259,18 @@ export const AuthPage: React.FC<AuthPageProps> = ({
         {activeTab === 'login' && (
           <motion.div key="login" variants={tabVariants} initial="hidden" animate="visible" exit="exit" className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <div className="lg:col-span-7 bg-white/70 backdrop-blur-xl rounded-[2rem] border border-white/60 p-8 shadow-xl shadow-teal-900/5">
-              <h2 className="text-2xl font-extrabold text-slate-900 mb-2">{isHi ? 'वापसी पर स्वागत है' : 'Welcome Back'}</h2>
-              <p className="text-sm text-slate-500 font-medium mb-6">{isHi ? 'अपनी भूमिका चुनें और लॉगिन करें।' : 'Select your role and sign in.'}</p>
+              <h2 className="text-2xl font-extrabold text-slate-900 mb-2">Welcome Back</h2>
+              <p className="text-sm text-slate-500 font-medium mb-6">Select your role and sign in.</p>
 
               <div className="flex gap-2 p-1.5 bg-slate-100/80 rounded-2xl border border-slate-200/80 mb-6">
                 <button type="button" onClick={() => { setLoginRole('artisan'); setLoginError(null); }} className={`flex-1 py-3 rounded-xl flex items-center justify-center gap-2 text-sm transition-all font-bold ${loginRole === 'artisan' ? 'bg-white text-teal-700 shadow-sm border border-slate-200/50' : 'text-slate-500 hover:text-slate-800 hover:bg-white/50'}`}>
-                  <UserCheck className="w-4 h-4" /> <span>{isHi ? 'कारीगर' : 'Artisan'}</span>
+                  <UserCheck className="w-4 h-4" /> <span>Artisan</span>
                 </button>
                 <button type="button" onClick={() => { setLoginRole('buyer'); setLoginError(null); }} className={`flex-1 py-3 rounded-xl flex items-center justify-center gap-2 text-sm transition-all font-bold ${loginRole === 'buyer' ? 'bg-white text-blue-700 shadow-sm border border-slate-200/50' : 'text-slate-500 hover:text-slate-800 hover:bg-white/50'}`}>
-                  <ShoppingBag className="w-4 h-4" /> <span>{isHi ? 'खरीदार' : 'Buyer'}</span>
+                  <ShoppingBag className="w-4 h-4" /> <span>Buyer</span>
                 </button>
                 <button type="button" onClick={() => { setLoginRole('admin'); setLoginError(null); }} className={`flex-1 py-3 rounded-xl flex items-center justify-center gap-2 text-sm transition-all font-bold ${loginRole === 'admin' ? 'bg-slate-900 text-teal-300 shadow-sm' : 'text-slate-500 hover:text-slate-800 hover:bg-white/50'}`}>
-                  <Building2 className="w-4 h-4" /> <span>{isHi ? 'एडमिन' : 'Admin'}</span>
+                  <Building2 className="w-4 h-4" /> <span>Admin</span>
                 </button>
               </div>
 
@@ -290,7 +282,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
 
               <form onSubmit={handleLoginSubmit} className="space-y-5">
                 <div>
-                  <label className="text-sm font-bold text-slate-700 block mb-2">{isHi ? 'ईमेल (या पंजीकृत आईडी)' : 'Email ID / Registered Handle'}</label>
+                  <label className="text-sm font-bold text-slate-700 block mb-2">Email ID / Registered Handle</label>
                   <div className="relative group">
                     <div className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-teal-600 transition-colors">
                       <Mail className="w-5 h-5" />
@@ -302,7 +294,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                   </div>
                 </div>
                 <div>
-                  <label className="text-sm font-bold text-slate-700 block mb-2">{isHi ? 'पासवर्ड / सुरक्षा पिन' : 'Password / Security PIN'}</label>
+                  <label className="text-sm font-bold text-slate-700 block mb-2">Password / Security PIN</label>
                   <div className="relative group">
                     <div className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-teal-600 transition-colors">
                       <Lock className="w-5 h-5" />
@@ -317,7 +309,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                   </div>
                 </div>
                 <button disabled={isLoading} type="submit" className="w-full mt-4 flex items-center justify-center gap-2 bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 active:scale-[0.98] disabled:opacity-70 text-white py-4 rounded-xl text-base font-bold shadow-lg shadow-teal-600/30 transition-all">
-                  <span>{isLoading ? (isHi ? 'प्रतीक्षा करें...' : 'Authenticating...') : (isHi ? 'लॉगिन करें' : 'Sign In Securely')}</span>
+                  <span>{isLoading ? (false ? 'प्रतीक्षा करें...' : 'Authenticating...') : (false ? 'लॉगिन करें' : 'Sign In Securely')}</span>
                   {!isLoading && <ArrowRight className="w-5 h-5" />}
                 </button>
               </form>
@@ -331,7 +323,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                     <ShieldCheck className="w-5 h-5 text-teal-400" />
                   </div>
                   <div>
-                    <h3 className="text-sm font-bold text-teal-300">{isHi ? 'प्लेटफ़ॉर्म क्रेडेंशियल्स' : 'Admin Credentials'}</h3>
+                    <h3 className="text-sm font-bold text-teal-300">Admin Credentials</h3>
                     <span className="text-xs text-slate-400">Official Monitoring Access</span>
                   </div>
                 </div>
@@ -340,7 +332,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                   <div className="flex justify-between"><span className="text-slate-400">Password:</span> <span className="text-amber-200">Admin#2026</span></div>
                 </div>
                 <button onClick={handleFillAdminCredentials} className="w-full flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 text-white py-3 rounded-xl text-sm font-bold transition-all border border-white/10">
-                  <Building2 className="w-4 h-4" /> <span>{isHi ? 'स्वतः भरें (Auto Fill)' : '1-Click Auto Fill'}</span>
+                  <Building2 className="w-4 h-4" /> <span>1-Click Auto Fill</span>
                 </button>
               </motion.div>
             </div>
@@ -352,8 +344,8 @@ export const AuthPage: React.FC<AuthPageProps> = ({
           <motion.div key="artisan" variants={tabVariants} initial="hidden" animate="visible" exit="exit" className="bg-white/70 backdrop-blur-xl rounded-[2rem] border border-white/60 p-8 shadow-xl shadow-teal-900/5">
              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
                <div>
-                 <h2 className="text-2xl font-extrabold text-slate-900 mb-1">{isHi ? 'नया कारीगर व्यवसाय' : 'Artisan Business Registration'}</h2>
-                 <p className="text-sm text-slate-500 font-medium">{isHi ? 'अपना शिल्प व्यवसाय पंजीकृत करें।' : 'Register your craft enterprise to receive B2B orders directly.'}</p>
+                 <h2 className="text-2xl font-extrabold text-slate-900 mb-1">Artisan Business Registration</h2>
+                 <p className="text-sm text-slate-500 font-medium">Register your craft enterprise to receive B2B orders directly.</p>
                </div>
              </div>
 
@@ -365,63 +357,63 @@ export const AuthPage: React.FC<AuthPageProps> = ({
 
              <form onSubmit={handleArtisanRegisterSubmit} className="space-y-6">
                 <div className="bg-slate-50/50 p-6 rounded-3xl border border-slate-200/60">
-                  <h3 className="text-sm font-black uppercase text-amber-600 mb-6 flex items-center gap-2"><UserCheck className="w-5 h-5"/> {isHi ? '1. व्यक्तिगत और खाता विवरण' : '1. Personal & Account Details'}</h3>
+                  <h3 className="text-sm font-black uppercase text-amber-600 mb-6 flex items-center gap-2"><UserCheck className="w-5 h-5"/>1. Personal & Account Details</h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div>
-                      <label className="text-xs font-bold text-slate-700 block mb-2">{isHi ? 'पूरा नाम *' : 'Full Name *'}</label>
+                      <label className="text-xs font-bold text-slate-700 block mb-2">Full Name *</label>
                       <input type="text" required value={artisanForm.name} onChange={e => setArtisanForm({...artisanForm, name: e.target.value})} className="w-full p-3.5 rounded-xl bg-white border border-slate-200 focus:ring-2 focus:ring-amber-500 outline-none font-medium shadow-sm"/>
                     </div>
                     <div>
-                      <label className="text-xs font-bold text-slate-700 block mb-2">{isHi ? 'मोबाइल *' : 'Mobile Number *'}</label>
+                      <label className="text-xs font-bold text-slate-700 block mb-2">Mobile Number *</label>
                       <input type="tel" required value={artisanForm.phone} onChange={e => setArtisanForm({...artisanForm, phone: e.target.value})} className="w-full p-3.5 rounded-xl bg-white border border-slate-200 focus:ring-2 focus:ring-amber-500 outline-none font-medium shadow-sm"/>
                     </div>
                     <div>
-                      <label className="text-xs font-bold text-slate-700 block mb-2">{isHi ? 'ईमेल आईडी *' : 'Email ID *'}</label>
+                      <label className="text-xs font-bold text-slate-700 block mb-2">Email ID *</label>
                       <input type="email" required value={artisanForm.email} onChange={e => setArtisanForm({...artisanForm, email: e.target.value})} className="w-full p-3.5 rounded-xl bg-white border border-slate-200 focus:ring-2 focus:ring-amber-500 outline-none font-medium shadow-sm"/>
                     </div>
                     <div>
-                      <label className="text-xs font-bold text-slate-700 block mb-2">{isHi ? 'पासवर्ड *' : 'Password *'}</label>
+                      <label className="text-xs font-bold text-slate-700 block mb-2">Password *</label>
                       <input type="password" required minLength={6} value={artisanForm.password} onChange={e => setArtisanForm({...artisanForm, password: e.target.value})} className="w-full p-3.5 rounded-xl bg-white border border-slate-200 focus:ring-2 focus:ring-amber-500 outline-none font-medium shadow-sm"/>
                     </div>
                   </div>
                 </div>
 
                 <div className="bg-slate-50/50 p-6 rounded-3xl border border-slate-200/60">
-                  <h3 className="text-sm font-black uppercase text-amber-600 mb-6 flex items-center gap-2"><Briefcase className="w-5 h-5"/> {isHi ? '2. व्यवसाय और शिल्प विवरण' : '2. Business & Craft Details'}</h3>
+                  <h3 className="text-sm font-black uppercase text-amber-600 mb-6 flex items-center gap-2"><Briefcase className="w-5 h-5"/>2. Business & Craft Details</h3>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                     <div>
-                      <label className="text-xs font-bold text-slate-700 block mb-2">{isHi ? 'व्यवसाय का नाम' : 'Business Name (Organization)'}</label>
+                      <label className="text-xs font-bold text-slate-700 block mb-2">Business Name (Organization)</label>
                       <input type="text" value={artisanForm.organization} onChange={e => setArtisanForm({...artisanForm, organization: e.target.value})} className="w-full p-3.5 rounded-xl bg-white border border-slate-200 focus:ring-2 focus:ring-amber-500 outline-none font-medium shadow-sm"/>
                     </div>
                     <div>
-                      <label className="text-xs font-bold text-slate-700 block mb-2">{isHi ? 'शिल्प श्रेणी' : 'Craft Category'}</label>
+                      <label className="text-xs font-bold text-slate-700 block mb-2">Craft Category</label>
                       <select value={artisanForm.category} onChange={e => setArtisanForm({...artisanForm, category: e.target.value})} className="w-full p-3.5 rounded-xl bg-white border border-slate-200 focus:ring-2 focus:ring-amber-500 outline-none font-bold text-slate-800 shadow-sm">
                         {CRAFT_CATEGORIES.map(c => <option key={c.value} value={c.value}>{c.name}</option>)}
                       </select>
                     </div>
                     <div>
-                      <label className="text-xs font-bold text-slate-700 block mb-2">{isHi ? 'अनुभव (वर्ष)' : 'Experience (Years)'}</label>
+                      <label className="text-xs font-bold text-slate-700 block mb-2">Experience (Years)</label>
                       <input type="number" min="0" value={artisanForm.experienceYears} onChange={e => setArtisanForm({...artisanForm, experienceYears: Number(e.target.value)})} className="w-full p-3.5 rounded-xl bg-white border border-slate-200 focus:ring-2 focus:ring-amber-500 outline-none font-medium shadow-sm"/>
                     </div>
                     <div>
-                      <label className="text-xs font-bold text-slate-700 block mb-2">{isHi ? 'राज्य' : 'State'}</label>
+                      <label className="text-xs font-bold text-slate-700 block mb-2">State</label>
                       <select value={artisanForm.state} onChange={e => setArtisanForm({...artisanForm, state: e.target.value})} className="w-full p-3.5 rounded-xl bg-white border border-slate-200 focus:ring-2 focus:ring-amber-500 outline-none font-bold text-slate-800 shadow-sm">
                         {INDIAN_STATES.map(s => <option key={s} value={s}>{s}</option>)}
                       </select>
                     </div>
                     <div>
-                      <label className="text-xs font-bold text-slate-700 block mb-2">{isHi ? 'जिला' : 'District'}</label>
+                      <label className="text-xs font-bold text-slate-700 block mb-2">District</label>
                       <input type="text" value={artisanForm.district} onChange={e => setArtisanForm({...artisanForm, district: e.target.value})} className="w-full p-3.5 rounded-xl bg-white border border-slate-200 focus:ring-2 focus:ring-amber-500 outline-none font-medium shadow-sm"/>
                     </div>
                     <div className="md:col-span-1">
-                      <label className="text-xs font-bold text-slate-700 block mb-2">{isHi ? 'पूरा पता' : 'Complete Address'}</label>
+                      <label className="text-xs font-bold text-slate-700 block mb-2">Complete Address</label>
                       <input type="text" value={artisanForm.location} onChange={e => setArtisanForm({...artisanForm, location: e.target.value})} className="w-full p-3.5 rounded-xl bg-white border border-slate-200 focus:ring-2 focus:ring-amber-500 outline-none font-medium shadow-sm"/>
                     </div>
                   </div>
                 </div>
 
                 <button disabled={isLoading} type="submit" className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white disabled:opacity-70 py-4 rounded-xl text-base font-bold shadow-lg shadow-amber-500/30 transition-all">
-                  {isLoading ? <span>{isHi ? 'पंजीकरण हो रहा है...' : 'Registering...'}</span> : <><Sparkles className="w-5 h-5" /> <span>{isHi ? 'पंजीकृत करें' : 'Complete Artisan Registration'}</span></>}
+                  {isLoading ? <span>Registering...</span> : <><Sparkles className="w-5 h-5" /> <span>Complete Artisan Registration</span></>}
                 </button>
              </form>
           </motion.div>
@@ -432,8 +424,8 @@ export const AuthPage: React.FC<AuthPageProps> = ({
           <motion.div key="buyer" variants={tabVariants} initial="hidden" animate="visible" exit="exit" className="bg-white/70 backdrop-blur-xl rounded-[2rem] border border-white/60 p-8 shadow-xl shadow-teal-900/5">
              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
                <div>
-                 <h2 className="text-2xl font-extrabold text-slate-900 mb-1">{isHi ? 'B2B खरीदार पंजीकरण' : 'B2B Buyer Registration'}</h2>
-                 <p className="text-sm text-slate-500 font-medium">{isHi ? 'थोक हस्तशिल्प स्रोत करें।' : 'Source authentic handmade crafts directly.'}</p>
+                 <h2 className="text-2xl font-extrabold text-slate-900 mb-1">B2B Buyer Registration</h2>
+                 <p className="text-sm text-slate-500 font-medium">Source authentic handmade crafts directly.</p>
                </div>
              </div>
 
@@ -445,53 +437,53 @@ export const AuthPage: React.FC<AuthPageProps> = ({
 
              <form onSubmit={handleBuyerRegisterSubmit} className="space-y-6">
                 <div className="bg-slate-50/50 p-6 rounded-3xl border border-slate-200/60">
-                  <h3 className="text-sm font-black uppercase text-blue-600 mb-6 flex items-center gap-2"><Building className="w-5 h-5"/> {isHi ? '1. कंपनी और खाता विवरण' : '1. Company & Account Details'}</h3>
+                  <h3 className="text-sm font-black uppercase text-blue-600 mb-6 flex items-center gap-2"><Building className="w-5 h-5"/>1. Company & Account Details</h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div>
-                      <label className="text-xs font-bold text-slate-700 block mb-2">{isHi ? 'कंपनी का नाम (Business Name) *' : 'Company Name (Business Name) *'}</label>
+                      <label className="text-xs font-bold text-slate-700 block mb-2">Company Name (Business Name) *</label>
                       <input type="text" required value={buyerForm.organization} onChange={e => setBuyerForm({...buyerForm, organization: e.target.value})} className="w-full p-3.5 rounded-xl bg-white border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none font-medium shadow-sm"/>
                     </div>
                     <div>
-                      <label className="text-xs font-bold text-slate-700 block mb-2">{isHi ? 'संपर्क व्यक्ति का नाम *' : 'Contact Person Name *'}</label>
+                      <label className="text-xs font-bold text-slate-700 block mb-2">Contact Person Name *</label>
                       <input type="text" required value={buyerForm.name} onChange={e => setBuyerForm({...buyerForm, name: e.target.value})} className="w-full p-3.5 rounded-xl bg-white border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none font-medium shadow-sm"/>
                     </div>
                     <div>
-                      <label className="text-xs font-bold text-slate-700 block mb-2">{isHi ? 'ईमेल आईडी *' : 'Email ID *'}</label>
+                      <label className="text-xs font-bold text-slate-700 block mb-2">Email ID *</label>
                       <input type="email" required value={buyerForm.email} onChange={e => setBuyerForm({...buyerForm, email: e.target.value})} className="w-full p-3.5 rounded-xl bg-white border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none font-medium shadow-sm"/>
                     </div>
                     <div>
-                      <label className="text-xs font-bold text-slate-700 block mb-2">{isHi ? 'पासवर्ड *' : 'Password *'}</label>
+                      <label className="text-xs font-bold text-slate-700 block mb-2">Password *</label>
                       <input type="password" required minLength={6} value={buyerForm.password} onChange={e => setBuyerForm({...buyerForm, password: e.target.value})} className="w-full p-3.5 rounded-xl bg-white border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none font-medium shadow-sm"/>
                     </div>
                     <div>
-                      <label className="text-xs font-bold text-slate-700 block mb-2">{isHi ? 'संपर्क नंबर *' : 'Contact Number *'}</label>
+                      <label className="text-xs font-bold text-slate-700 block mb-2">Contact Number *</label>
                       <input type="tel" required value={buyerForm.phone} onChange={e => setBuyerForm({...buyerForm, phone: e.target.value})} className="w-full p-3.5 rounded-xl bg-white border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none font-medium shadow-sm"/>
                     </div>
                   </div>
                 </div>
 
                 <div className="bg-slate-50/50 p-6 rounded-3xl border border-slate-200/60">
-                  <h3 className="text-sm font-black uppercase text-blue-600 mb-6 flex items-center gap-2"><MapPin className="w-5 h-5"/> {isHi ? '2. स्थान विवरण' : '2. Location Details'}</h3>
+                  <h3 className="text-sm font-black uppercase text-blue-600 mb-6 flex items-center gap-2"><MapPin className="w-5 h-5"/>2. Location Details</h3>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                     <div>
-                      <label className="text-xs font-bold text-slate-700 block mb-2">{isHi ? 'राज्य' : 'State'}</label>
+                      <label className="text-xs font-bold text-slate-700 block mb-2">State</label>
                       <select value={buyerForm.state} onChange={e => setBuyerForm({...buyerForm, state: e.target.value})} className="w-full p-3.5 rounded-xl bg-white border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none font-bold text-slate-800 shadow-sm">
                         {INDIAN_STATES.map(s => <option key={s} value={s}>{s}</option>)}
                       </select>
                     </div>
                     <div>
-                      <label className="text-xs font-bold text-slate-700 block mb-2">{isHi ? 'जिला' : 'District'}</label>
+                      <label className="text-xs font-bold text-slate-700 block mb-2">District</label>
                       <input type="text" value={buyerForm.district} onChange={e => setBuyerForm({...buyerForm, district: e.target.value})} className="w-full p-3.5 rounded-xl bg-white border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none font-medium shadow-sm"/>
                     </div>
                     <div>
-                      <label className="text-xs font-bold text-slate-700 block mb-2">{isHi ? 'पूरा पता (Address)' : 'Complete Address'}</label>
+                      <label className="text-xs font-bold text-slate-700 block mb-2">Complete Address</label>
                       <input type="text" value={buyerForm.location} onChange={e => setBuyerForm({...buyerForm, location: e.target.value})} className="w-full p-3.5 rounded-xl bg-white border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none font-medium shadow-sm"/>
                     </div>
                   </div>
                 </div>
 
                 <button disabled={isLoading} type="submit" className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 disabled:opacity-70 text-white py-4 rounded-xl text-base font-bold shadow-lg shadow-blue-600/30 transition-all">
-                  {isLoading ? <span>{isHi ? 'पंजीकरण हो रहा है...' : 'Registering...'}</span> : <><ShoppingBag className="w-5 h-5" /> <span>{isHi ? 'पंजीकृत करें' : 'Complete Buyer Registration'}</span></>}
+                  {isLoading ? <span>Registering...</span> : <><ShoppingBag className="w-5 h-5" /> <span>Complete Buyer Registration</span></>}
                 </button>
              </form>
           </motion.div>

@@ -20,7 +20,6 @@ export default function App() {
   const navigate = useNavigate();
   const location = useLocation();
   const [currentRole, setCurrentRole] = useState<UserRole>('artisan');
-  const [language, setLanguage] = useState<'hi' | 'en'>('hi');
 
   // Registered Users Directory State
   const [artisans, setArtisans] = useState<ArtisanProfile[]>(INITIAL_ARTISANS);
@@ -626,44 +625,41 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-slate-800 font-sans selection:bg-teal-600 selection:text-white">
-      {/* Navigation Top Bar */}
-      <Navbar
-        currentRole={currentRole}
-        onRoleChange={role => {
-          if (!isAuthenticated) {
-            setCurrentRole(role);
-            setIsAuthPageOpen(true);
-          } else {
-            setCurrentRole(role);
-            setIsAuthPageOpen(false);
-          }
-        }}
-        language={language}
-        onLanguageChange={setLanguage}
-        unreadNotificationsCount={unreadCount}
-        onOpenNotifications={() => setIsNotificationsOpen(true)}
-        onOpenStudio={() => setIsStudioOpen(true)}
-        onOpenAuth={() => setIsAuthPageOpen(prev => !prev)}
-        onLogout={handleLogout}
-        isAuthActive={isAuthPageOpen}
-        isAuthenticated={isAuthenticated}
-        currentUserProfile={currentUserProfile}
-      />
+      {/* Navigation Top Bar - Hidden for Artisan to allow custom layout */}
+      {currentRole !== 'artisan' && (
+        <Navbar
+          currentRole={currentRole}
+          onRoleChange={role => {
+            if (!isAuthenticated) {
+              setCurrentRole(role);
+              setIsAuthPageOpen(true);
+            } else {
+              setCurrentRole(role);
+              setIsAuthPageOpen(false);
+            }
+          }}
+          unreadNotificationsCount={unreadCount}
+          onOpenNotifications={() => setIsNotificationsOpen(true)}
+          onOpenStudio={() => setIsStudioOpen(true)}
+          onOpenAuth={() => setIsAuthPageOpen(prev => !prev)}
+          onLogout={handleLogout}
+          isAuthActive={isAuthPageOpen}
+          isAuthenticated={isAuthenticated}
+          currentUserProfile={currentUserProfile}
+        />
+      )}
 
       {/* Main Content Area */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col">
+      <main className={`flex-1 w-full mx-auto flex flex-col ${currentRole === 'artisan' ? '' : 'max-w-7xl px-4 sm:px-6 lg:px-8 py-6'}`}>
         <Routes>
           <Route path="/" element={
             !isAuthenticated ? (
               !isAuthPageOpen ? (
                 <LandingPage 
-                  language={language}
                   onGetStarted={() => setIsAuthPageOpen(true)}
                 />
               ) : (
                 <AuthPage
-                  language={language}
-                  onLanguageToggle={() => setLanguage(l => (l === 'hi' ? 'en' : 'hi'))}
                   onLoginArtisan={handleLoginArtisan}
                   onLoginBuyer={handleLoginBuyer}
                   onLoginAdmin={handleLoginAdmin}
@@ -687,7 +683,6 @@ export default function App() {
                 products={products}
                 inquiries={inquiries}
                 orders={orders}
-                language={language}
                 onOpenStudio={() => setIsStudioOpen(true)}
                 onUpdateProduct={handleUpdateProduct}
                 onSendQuotation={handleSendQuotation}
@@ -705,7 +700,6 @@ export default function App() {
                 products={products}
                 inquiries={inquiries}
                 orders={orders}
-                language={language}
                 onSubmitInquiry={handleSubmitInquiry}
                 onAcceptQuotationAndOrder={handleAcceptQuotationAndOrder}
                 onUpdateInquiryStatus={handleUpdateInquiryStatus}
@@ -721,7 +715,6 @@ export default function App() {
                 products={products}
                 inquiries={inquiries}
                 orders={orders}
-                language={language}
               />
             ) : <Navigate to="/" replace />
           } />
@@ -736,7 +729,6 @@ export default function App() {
         artisanId={currentArtisan.id}
         artisanName={currentArtisan.name}
         artisanLocation={currentArtisan.location}
-        language={language}
       />
 
       {/* Notifications Drawer */}
@@ -745,45 +737,44 @@ export default function App() {
         onClose={() => setIsNotificationsOpen(false)}
         notifications={notifications}
         onMarkAsRead={handleMarkAsRead}
-        language={language}
       />
 
-      {/* Footer & Institutional Attribution */}
-      <footer className="bg-slate-900 text-slate-300 text-xs py-8 border-t border-slate-800 mt-12">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-          <div className="flex flex-col md:flex-row items-center justify-between gap-4 border-b border-slate-800 pb-6">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-teal-600 flex items-center justify-center text-white font-bold text-lg shadow-sm">
-                K
+      {/* Footer & Institutional Attribution - Hidden for Artisan */}
+      {currentRole !== 'artisan' && (
+        <footer className="bg-slate-900 text-slate-300 text-xs py-8 border-t border-slate-800 mt-12">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+            <div className="flex flex-col md:flex-row items-center justify-between gap-4 border-b border-slate-800 pb-6">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-teal-600 flex items-center justify-center text-white font-bold text-lg shadow-sm">
+                  K
+                </div>
+                <div>
+                  <div className="font-bold text-white text-sm">
+                    KarigarAI • कारीगर<span className="text-teal-400">AI</span>
+                  </div>
+                  <div className="text-[11px] text-slate-400">
+                    AI-Powered Market Linkage & Smart Cataloging Platform for Artisans
+                  </div>
+                </div>
               </div>
-              <div>
-                <div className="font-bold text-white text-sm">
-                  KarigarAI • कारीगर<span className="text-teal-400">AI</span>
-                </div>
-                <div className="text-[11px] text-slate-400">
-                  {language === 'hi'
-                    ? 'सबका हुनर, सही बाज़ार — वंचित कारीगरों का डिजिटल बाज़ार संपर्क'
-                    : 'AI-Powered Market Linkage & Smart Cataloging Platform for Artisans'}
-                </div>
+
+              <div className="flex flex-wrap items-center gap-4 text-[11px] text-slate-400">
+                <span className="flex items-center gap-1 text-slate-300">
+                  <ShieldCheck className="w-3.5 h-3.5 text-teal-400" />
+                  Verified Platform
+                </span>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-4 text-[11px] text-slate-400">
-              <span className="flex items-center gap-1 text-slate-300">
-                <ShieldCheck className="w-3.5 h-3.5 text-teal-400" />
-                Verified Platform
-              </span>
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-400">
+              <p>© 2026 KarigarAI. All rights reserved.</p>
+              <p className="flex items-center gap-1 text-slate-400">
+                Made with <HeartHandshake className="w-3.5 h-3.5 text-teal-400 inline" /> for Indian Master Artisans & SHGs
+              </p>
             </div>
           </div>
-
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-400">
-            <p>© 2026 KarigarAI. All rights reserved.</p>
-            <p className="flex items-center gap-1 text-slate-400">
-              Made with <HeartHandshake className="w-3.5 h-3.5 text-teal-400 inline" /> for Indian Master Artisans & SHGs
-            </p>
-          </div>
-        </div>
-      </footer>
+        </footer>
+      )}
     </div>
   );
 }

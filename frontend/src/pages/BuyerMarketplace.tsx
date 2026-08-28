@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
-import { Product, Inquiry, Order, BuyerProfile } from '../types';
+import React, { useState, useEffect, useRef } from 'react';
+import { io, Socket } from 'socket.io-client';
+import { Product, Inquiry, Order, BuyerProfile, ChatMessage, ChatConversation } from '../types';
 import { ImageUpload } from '../components/ImageUpload';
 import { CRAFT_CATEGORIES } from '../mockData';
 import { speakText } from '../utils/speech';
@@ -20,7 +21,10 @@ import {
   Truck,
   ArrowRight,
   ShieldCheck,
-  Building2
+  Building2,
+  MessageSquare,
+  MoreVertical,
+  Plus
 } from 'lucide-react';
 
 interface BuyerMarketplaceProps {
@@ -28,8 +32,7 @@ interface BuyerMarketplaceProps {
   products: Product[];
   inquiries: Inquiry[];
   orders: Order[];
-  language: 'hi' | 'en';
-  onSubmitInquiry: (inquiryData: Partial<Inquiry>) => void;
+    onSubmitInquiry: (inquiryData: Partial<Inquiry>) => void;
   onAcceptQuotationAndOrder: (inquiry: Inquiry) => void;
   onUpdateInquiryStatus?: (inquiryId: string, status: any) => void;
   onUpdateBuyerProfile?: (profile: BuyerProfile) => void;
@@ -40,14 +43,195 @@ export const BuyerMarketplace: React.FC<BuyerMarketplaceProps> = ({
   products,
   inquiries,
   orders,
-  language,
   onSubmitInquiry,
   onAcceptQuotationAndOrder,
   onUpdateInquiryStatus,
   onUpdateBuyerProfile
 }) => {
-  const isHi = language === 'hi';
-  const [activeTab, setActiveTab] = useState<'explore' | 'my_rfqs' | 'my_orders' | 'profile'>('explore');
+    const [activeTab, setActiveTab] = useState<'explore' | 'my_rfqs' | 'my_orders' | 'profile' | 'messages'>('explore');
+  const [activeConversationId, setActiveConversationId] = useState<string | null>('conv1');
+  const [newMessageText, setNewMessageText] = useState('');
+
+  const [conversations, setConversations] = useState<ChatConversation[]>([]);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const messagesEndRef = React.useRef<HTMLDivElement>(null);
+  const messagingContainerRef = React.useRef<HTMLDivElement>(null);
+
+  const buyerInquiries = inquiries.filter(i => i.buyerId === buyer.id || i.buyerOrg === buyer.organization);
+  const buyerOrders = orders.filter(o => o.buyerId === buyer.id || o.buyerOrg === buyer.organization);
+
+  useEffect(() => {
+    if (activeTab === 'messages' && messagingContainerRef.current) {
+      setTimeout(() => {
+        if (messagingContainerRef.current) {
+          const y = messagingContainerRef.current.getBoundingClientRect().top + window.scrollY - 100;
+          window.scrollTo({ top: y, behavior: 'smooth' });
+        }
+      }, 100);
+    }
+  }, [activeTab]);
+
+  useEffect(() => {
+    if (messagesEndRef.current) {
+      const parent = messagesEndRef.current.parentElement;
+      if (parent) {
+        parent.scrollTo({
+          top: parent.scrollHeight,
+          behavior: 'smooth'
+        });
+      }
+    }
+  }, [messages, activeConversationId]);
+
+  const socketRef = useRef<Socket | null>(null);
+
+  useEffect(() => {
+    // Initialize socket connection
+    socketRef.current = io('http://localhost:3000');
+    socketRef.current.emit('join', buyer.id);
+
+    socketRef.current.on('chat_message', (msg: ChatMessage) => {
+      setMessages(prev => {
+        if (prev.some(m => m.id === msg.id)) return prev;
+        return [...prev, msg];
+      });
+      setConversations(prev => prev.map(c => 
+        c.id === msg.conversationId ? { ...c, lastMessage: msg, updatedAt: msg.timestamp, unreadCount: c.unreadCount + (msg.senderId !== buyer.id ? 1 : 0) } : c
+      ));
+    });
+
+    return () => {
+      socketRef.current?.disconnect();
+    };
+  }, [buyer.id]);
+
+  useEffect(() => {
+    // Static mock data
+    const baseConversations: ChatConversation[] = [
+      {
+        id: 'conv1',
+        participantId: 'artisan1',
+        participantName: 'Ramesh Kumhar',
+        participantRole: 'artisan',
+        participantAvatar: 'https://i.pravatar.cc/150?u=artisan1',
+        participantOrg: 'Bastar Terracotta Co.',
+        unreadCount: 1,
+        updatedAt: new Date().toISOString(),
+        lastMessage: undefined
+      }
+    ];
+
+    const fetchMessages = async () => {
+      try {
+        const response = await fetch(`http://localhost:3000/api/messages?userId=${buyer.id}`);
+        const data = await response.json();
+        
+        let dbMessages: ChatMessage[] = [];
+        if (data.success) {
+          dbMessages = data.messages;
+        }
+
+        const groupedConvs = new Map<string, ChatConversation>();
+        const allMessages: ChatMessage[] = [...dbMessages];
+        
+        // add base conversations
+        baseConversations.forEach(c => groupedConvs.set(c.id, c));
+
+        buyerInquiries.forEach(i => {
+          const convId = `conv-${i.artisanId || 'artisan_unk'}`;
+          let conv = groupedConvs.get(convId);
+          
+          const msgTimestamp = i.createdAt || new Date().toISOString();
+          const hasQuote = i.status === 'quoted' || i.status === 'quotation_sent';
+          
+          const newMsg: ChatMessage = {
+            id: `msg-${i.id}`,
+            conversationId: convId,
+            senderId: buyer.id,
+            senderRole: 'buyer' as const,
+            text: i.message || `Bulk order request for ${i.productName}. Qty: ${i.quantity}, Target: ₹${i.targetPrice}.`,
+            timestamp: msgTimestamp,
+            isRead: true,
+            inquiryId: i.id
+          };
+          
+          allMessages.push(newMsg);
+          
+          if (!conv) {
+            conv = {
+              id: convId,
+              participantId: i.artisanId || 'artisan_unk',
+              participantName: i.artisanName || 'Artisan',
+              participantRole: 'artisan' as const,
+              participantAvatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(i.artisanName || 'Artisan')}&background=0D9488&color=fff`,
+              participantOrg: i.artisanName,
+              unreadCount: hasQuote ? 1 : 0,
+              updatedAt: msgTimestamp,
+              lastMessage: newMsg
+            };
+            groupedConvs.set(convId, conv);
+          } else {
+            if (hasQuote) conv.unreadCount += 1;
+            if (new Date(msgTimestamp) > new Date(conv.updatedAt)) {
+              conv.updatedAt = msgTimestamp;
+              conv.lastMessage = newMsg;
+            }
+          }
+        });
+
+        // Add dbMessages lastMessage info to convos
+        dbMessages.forEach(msg => {
+          const conv = groupedConvs.get(msg.conversationId);
+          if (conv) {
+            if (new Date(msg.timestamp) > new Date(conv.updatedAt)) {
+               conv.updatedAt = msg.timestamp;
+               conv.lastMessage = msg;
+            }
+          }
+        });
+
+        setConversations(Array.from(groupedConvs.values()).sort((a,b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()));
+        // Sort all messages by timestamp
+        setMessages(allMessages.sort((a,b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()));
+      } catch (err) {
+        console.error('Failed to fetch messages', err);
+      }
+    };
+    
+    fetchMessages();
+  }, [inquiries, buyer.id]);
+
+  const handleSendMessage = () => {
+    if (!newMessageText.trim() || !activeConversationId) return;
+    
+    const activeConv = conversations.find(c => c.id === activeConversationId);
+    if (!activeConv) return;
+    
+    const newMsg: ChatMessage = {
+      id: `msg-${Date.now()}`,
+      conversationId: activeConversationId,
+      senderId: buyer.id,
+      senderRole: 'buyer',
+      text: newMessageText,
+      timestamp: new Date().toISOString(),
+      isRead: true
+    };
+    
+    // Emit to socket
+    if (socketRef.current) {
+      socketRef.current.emit('chat_message', {
+        message: newMsg,
+        receiverId: activeConv.participantId
+      });
+    }
+    
+    setMessages([...messages, newMsg]);
+    setNewMessageText('');
+    
+    setConversations(conversations.map(c => 
+      c.id === activeConversationId ? { ...c, lastMessage: newMsg, updatedAt: new Date().toISOString() } : c
+    ));
+  };
   const [isEditingProfile, setIsEditingProfile] = useState(false);
   const [editProfileData, setEditProfileData] = useState<Partial<BuyerProfile>>({});
 
@@ -94,8 +278,7 @@ export const BuyerMarketplace: React.FC<BuyerMarketplaceProps> = ({
     filteredProducts.sort((a, b) => b.price - a.price);
   }
 
-  const buyerInquiries = inquiries.filter(i => i.buyerId === buyer.id || i.buyerOrg === buyer.organization);
-  const buyerOrders = orders.filter(o => o.buyerId === buyer.id || o.buyerOrg === buyer.organization);
+
 
   const handleOpenRfq = (product: Product) => {
     setRfqProduct(product);
@@ -154,18 +337,12 @@ export const BuyerMarketplace: React.FC<BuyerMarketplaceProps> = ({
           <div>
             <div className="flex items-center gap-2">
               <Building2 className="w-5 h-5 text-teal-400" />
-              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
-                {isHi ? 'राष्ट्रीय हस्तशिल्प B2B बाज़ार' : 'National Artisan B2B Marketplace'}
-              </h1>
+              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white">National Artisan B2B Marketplace</h1>
               <span className="bg-teal-500/20 text-teal-300 text-xs px-2.5 py-0.5 rounded-full font-semibold border border-teal-500/30">
                 Verified Platform
               </span>
             </div>
-            <p className="text-xs text-slate-300 mt-1.5 max-w-2xl leading-relaxed">
-              {isHi
-                ? 'प्रमाणित कारीगरों और स्वयं सहायता समूहों से सीधे प्रामाणिक हस्तशिल्प, वस्त्र एवं सजावट थोक में खरीदें।'
-                : 'Direct procurement from verified master artisans, SHGs, and tribal clusters across India. Zero middlemen.'}
-            </p>
+            <p className="text-xs text-slate-300 mt-1.5 max-w-2xl leading-relaxed">Direct procurement from verified master artisans, SHGs, and tribal clusters across India. Zero middlemen.</p>
           </div>
 
           {/* Buyer Profile Chip */}
@@ -190,26 +367,13 @@ export const BuyerMarketplace: React.FC<BuyerMarketplaceProps> = ({
           }`}
         >
           <ShoppingBag className="w-4 h-4" />
-          <span>{isHi ? 'उत्पाद खोजें (Explore)' : 'Explore Marketplace'}</span>
+          <span>Explore Marketplace</span>
           <span className="bg-teal-800/60 text-white text-[10px] px-2 py-0.5 rounded-full font-bold">
             {filteredProducts.length}
           </span>
         </button>
 
-        <button
-          onClick={() => setActiveTab('my_rfqs')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
-            activeTab === 'my_rfqs'
-              ? 'bg-teal-600 text-white shadow-xs font-bold'
-              : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
-          }`}
-        >
-          <Tag className="w-4 h-4" />
-          <span>{isHi ? 'मेरे थोक अनुरोध (RFQs)' : 'My Bulk Inquiries & Quotes'}</span>
-          <span className="bg-slate-300 text-slate-800 text-[10px] px-2 py-0.5 rounded-full font-bold">
-            {buyerInquiries.length}
-          </span>
-        </button>
+
 
         <button
           onClick={() => setActiveTab('my_orders')}
@@ -220,9 +384,24 @@ export const BuyerMarketplace: React.FC<BuyerMarketplaceProps> = ({
           }`}
         >
           <Truck className="w-4 h-4" />
-          <span>{isHi ? 'मेरे ऑर्डर्स (Orders)' : 'My Confirmed Orders'}</span>
+          <span>My Confirmed Orders</span>
           <span className="bg-slate-300 text-slate-800 text-[10px] px-2 py-0.5 rounded-full font-bold">
             {buyerOrders.length}
+          </span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab('messages')}
+          className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
+            activeTab === 'messages'
+              ? 'bg-teal-600 text-white shadow-xs font-bold'
+              : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
+          }`}
+        >
+          <MessageSquare className="w-4 h-4" />
+          <span>Messages</span>
+          <span className={`${conversations.reduce((acc, c) => acc + c.unreadCount, 0) > 0 ? 'bg-red-500 text-white' : 'bg-slate-300 text-slate-800'} text-[10px] px-2 py-0.5 rounded-full font-bold`}>
+            {conversations.reduce((acc, c) => acc + c.unreadCount, 0)}
           </span>
         </button>
 
@@ -235,7 +414,7 @@ export const BuyerMarketplace: React.FC<BuyerMarketplaceProps> = ({
           }`}
         >
           <Building2 className="w-4 h-4" />
-          <span>{isHi ? 'प्रोफ़ाइल सेटिंग्स' : 'Profile Settings'}</span>
+          <span>Profile Settings</span>
         </button>
       </div>
 
@@ -255,7 +434,7 @@ export const BuyerMarketplace: React.FC<BuyerMarketplaceProps> = ({
                   value={searchQuery}
                   onChange={e => setSearchQuery(e.target.value)}
                   placeholder={
-                    isHi
+                    false
                       ? 'क्राफ्ट, सामग्री, या राज्य खोजें (e.g. Bastar brass, Silk, Bamboo)...'
                       : 'Search crafts, materials, artisan clusters (e.g. Dhokra, Channapatna, Madhubani)...'
                   }
@@ -270,7 +449,7 @@ export const BuyerMarketplace: React.FC<BuyerMarketplaceProps> = ({
                   onChange={e => setSelectedState(e.target.value)}
                   className="w-full sm:w-auto bg-slate-50/80 border border-slate-200 text-xs font-semibold rounded-xl px-3 py-2 text-slate-700 focus:ring-2 focus:ring-teal-500 focus:outline-hidden"
                 >
-                  <option value="All">{isHi ? 'सभी राज्य (All States)' : 'All States'}</option>
+                  <option value="All">All States</option>
                   <option value="Chhattisgarh">Chhattisgarh (Bastar)</option>
                   <option value="Bihar">Bihar (Mithila / Madhubani)</option>
                   <option value="Karnataka">Karnataka (Channapatna)</option>
@@ -284,9 +463,9 @@ export const BuyerMarketplace: React.FC<BuyerMarketplaceProps> = ({
                   onChange={e => setPriceSort(e.target.value as any)}
                   className="w-full sm:w-auto bg-slate-50/80 border border-slate-200 text-xs font-semibold rounded-xl px-3 py-2 text-slate-700 focus:ring-2 focus:ring-teal-500 focus:outline-hidden"
                 >
-                  <option value="default">{isHi ? 'मूल्य क्रम (Sort)' : 'Price Sort'}</option>
-                  <option value="asc">{isHi ? 'कीमत: कम से ज्यादा' : 'Price: Low to High'}</option>
-                  <option value="desc">{isHi ? 'कीमत: ज्यादा से कम' : 'Price: High to Low'}</option>
+                  <option value="default">Price Sort</option>
+                  <option value="asc">Price: Low to High</option>
+                  <option value="desc">Price: High to Low</option>
                 </select>
               </div>
             </div>
@@ -300,9 +479,7 @@ export const BuyerMarketplace: React.FC<BuyerMarketplaceProps> = ({
                     ? 'bg-slate-900 text-white font-bold shadow-xs'
                     : 'bg-slate-100/80 text-slate-600 hover:bg-slate-200/70'
                 }`}
-              >
-                {isHi ? 'सभी श्रेणियां (All)' : 'All Categories'}
-              </button>
+              >All Categories</button>
               {CRAFT_CATEGORIES.map(cat => (
                 <button
                   key={cat.id}
@@ -313,7 +490,7 @@ export const BuyerMarketplace: React.FC<BuyerMarketplaceProps> = ({
                       : 'bg-slate-100/80 text-slate-600 hover:bg-slate-200/70'
                   }`}
                 >
-                  {isHi ? cat.hindiName : cat.name}
+                  {false ? cat.hindiName : cat.name}
                 </button>
               ))}
             </div>
@@ -323,12 +500,8 @@ export const BuyerMarketplace: React.FC<BuyerMarketplaceProps> = ({
           {filteredProducts.length === 0 ? (
             <div className="bg-white/80 backdrop-blur-md p-12 rounded-2xl text-center border border-dashed border-slate-300">
               <ShoppingBag className="w-12 h-12 text-slate-400 mx-auto mb-3" />
-              <h3 className="text-sm font-bold text-slate-800">
-                {isHi ? 'कोई उत्पाद नहीं मिला' : 'No matching artisan products found'}
-              </h3>
-              <p className="text-xs text-slate-500 mt-1">
-                {isHi ? 'कृपया फ़िल्टर रीसेट करें या नया खोज शब्द आज़माएं।' : 'Try clearing filters or search query.'}
-              </p>
+              <h3 className="text-sm font-bold text-slate-800">No matching artisan products found</h3>
+              <p className="text-xs text-slate-500 mt-1">Try clearing filters or search query.</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -369,19 +542,18 @@ export const BuyerMarketplace: React.FC<BuyerMarketplaceProps> = ({
                       </div>
 
                       <h3 className="text-sm font-bold text-slate-900 line-clamp-1 group-hover:text-teal-700 transition-colors">
-                        {isHi ? product.hindiName || product.name : product.name}
+                        {false ? product.hindiName || product.name : product.name}
                       </h3>
                       <p className="text-xs text-slate-600 line-clamp-2">
-                        {isHi ? product.hindiShortDescription : product.shortDescription}
+                        {false ? product.hindiShortDescription : product.shortDescription}
                       </p>
 
                       {/* Bulk Wholesale Discount Pill */}
                       <div className="bg-teal-50/80 backdrop-blur-xs p-2 rounded-xl border border-teal-100/80 flex items-center justify-between text-[11px]">
-                        <span className="text-teal-900 font-medium">
-                          {isHi ? 'न्यूनतम थोक ऑर्डर:' : 'Min. Bulk Order:'} <strong>{product.minBulkOrderQuantity} pcs</strong>
+                        <span className="text-teal-900 font-medium">Min. Bulk Order:<strong>{product.minBulkOrderQuantity} pcs</strong>
                         </span>
                         <span className="text-emerald-700 font-bold">
-                          {product.bulkDiscountPercentage}% {isHi ? 'छूट' : 'Bulk Off'}
+                          {product.bulkDiscountPercentage}% 'Bulk Off'
                         </span>
                       </div>
                     </div>
@@ -392,16 +564,14 @@ export const BuyerMarketplace: React.FC<BuyerMarketplaceProps> = ({
                     <button
                       onClick={() => setActiveProduct(product)}
                       className="flex-1 bg-white/90 hover:bg-slate-100 text-slate-800 text-xs font-semibold py-2 px-3 rounded-xl border border-slate-200/80 transition-colors cursor-pointer text-center shadow-xs"
-                    >
-                      {isHi ? 'विवरण देखें' : 'View Catalog'}
-                    </button>
+                    >View Catalog</button>
 
                     <button
                       onClick={() => handleOpenRfq(product)}
                       className="flex-1 bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold py-2 px-3 rounded-xl shadow-sm shadow-teal-700/20 transition-all cursor-pointer text-center flex items-center justify-center gap-1"
                     >
                       <Send className="w-3.5 h-3.5" />
-                      <span>{isHi ? 'थोक कोटेशन मांगें' : 'Bulk RFQ'}</span>
+                      <span>Bulk RFQ</span>
                     </button>
                   </div>
                 </div>
@@ -416,16 +586,12 @@ export const BuyerMarketplace: React.FC<BuyerMarketplaceProps> = ({
          ======================================================== */}
       {activeTab === 'my_rfqs' && (
         <div className="space-y-4">
-          <h2 className="text-base font-bold text-slate-900">
-            {isHi ? 'आपके भेजे गए थोक अनुरोध और प्राप्त कोटेशन' : 'Submitted Bulk RFQs & Artisan Quotations'}
-          </h2>
+          <h2 className="text-base font-bold text-slate-900">Submitted Bulk RFQs & Artisan Quotations</h2>
 
           {buyerInquiries.length === 0 ? (
             <div className="bg-slate-50/80 backdrop-blur-sm p-8 rounded-2xl text-center border border-dashed border-slate-200">
               <Tag className="w-10 h-10 text-slate-400 mx-auto mb-2" />
-              <p className="text-xs text-slate-500">
-                {isHi ? 'आपने अभी तक कोई थोक अनुरोध नहीं भेजा है।' : 'No active inquiries submitted.'}
-              </p>
+              <p className="text-xs text-slate-500">No active inquiries submitted.</p>
             </div>
           ) : (
             <div className="space-y-4">
@@ -446,9 +612,8 @@ export const BuyerMarketplace: React.FC<BuyerMarketplaceProps> = ({
                           Artisan: {inq.artisanName} ({inq.artisanLocation})
                         </span>
                         <h3 className="text-sm font-bold text-slate-900 mt-1">{inq.productName}</h3>
-                        <p className="text-xs text-slate-500">
-                          {isHi ? 'अनुरोधित मात्रा:' : 'Requested Quantity:'} <strong className="text-slate-800">{inq.quantity} units</strong> •{' '}
-                          {isHi ? 'लक्षित मूल्य:' : 'Target Price:'} <strong>₹{inq.targetPrice}/unit</strong>
+                        <p className="text-xs text-slate-500">Requested Quantity:<strong className="text-slate-800">{inq.quantity} units</strong> •{' '}
+                          'Target Price:' <strong>₹{inq.targetPrice}/unit</strong>
                         </p>
                       </div>
                     </div>
@@ -456,32 +621,22 @@ export const BuyerMarketplace: React.FC<BuyerMarketplaceProps> = ({
                     {/* Status badge */}
                     <div>
                       {inq.status === 'pending' && (
-                        <span className="bg-amber-100/80 backdrop-blur-xs text-amber-900 text-xs font-bold px-3 py-1 rounded-full border border-amber-200/60 shadow-xs">
-                          {isHi ? 'कारीगर उत्तर की प्रतीक्षा में' : 'Awaiting Artisan Response'}
-                        </span>
+                        <span className="bg-amber-100/80 backdrop-blur-xs text-amber-900 text-xs font-bold px-3 py-1 rounded-full border border-amber-200/60 shadow-xs">Awaiting Artisan Response</span>
                       )}
                       {inq.status === 'quoted' && (
                         <span className="bg-emerald-100/80 backdrop-blur-xs text-emerald-800 text-xs font-bold px-3 py-1 rounded-full flex items-center gap-1 border border-emerald-200/60 shadow-xs">
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                          {isHi ? 'कोटेशन प्राप्त हुआ!' : 'Quotation Received!'}
-                        </span>
+                          <CheckCircle2 className="w-3.5 h-3.5" />Quotation Received!</span>
                       )}
                       {inq.status === 'accepted' && (
-                        <span className="bg-blue-100/80 backdrop-blur-xs text-blue-800 text-xs font-bold px-3 py-1 rounded-full border border-blue-200/60 shadow-xs">
-                          {isHi ? 'ऑर्डर में परिवर्तित' : 'Order Placed'}
-                        </span>
+                        <span className="bg-blue-100/80 backdrop-blur-xs text-blue-800 text-xs font-bold px-3 py-1 rounded-full border border-blue-200/60 shadow-xs">Order Placed</span>
                       )}
                       {inq.status === 'rejected' && (
                         <span className="bg-red-100/80 backdrop-blur-xs text-red-800 text-xs font-bold px-3 py-1 rounded-full border border-red-200/60 shadow-xs flex items-center gap-1">
-                          <X className="w-3.5 h-3.5" />
-                          {isHi ? 'कारीगर द्वारा रद्द' : 'Rejected by Artisan'}
-                        </span>
+                          <X className="w-3.5 h-3.5" />Rejected by Artisan</span>
                       )}
                       {inq.status === 'cancelled' && (
                         <span className="bg-slate-100/80 backdrop-blur-xs text-slate-800 text-xs font-bold px-3 py-1 rounded-full border border-slate-200/60 shadow-xs flex items-center gap-1">
-                          <X className="w-3.5 h-3.5" />
-                          {isHi ? 'आपने वापस लिया' : 'Withdrawn'}
-                        </span>
+                          <X className="w-3.5 h-3.5" />Withdrawn</span>
                       )}
                     </div>
                   </div>
@@ -493,7 +648,7 @@ export const BuyerMarketplace: React.FC<BuyerMarketplaceProps> = ({
                         className="bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-900 text-xs font-bold px-4 py-2 rounded-xl flex items-center gap-1.5 shadow-sm cursor-pointer transition-all"
                       >
                         <X className="w-3.5 h-3.5" />
-                        <span>{isHi ? 'अनुरोध वापस लें' : 'Withdraw Request'}</span>
+                        <span>Withdraw Request</span>
                       </button>
                     </div>
                   )}
@@ -503,9 +658,7 @@ export const BuyerMarketplace: React.FC<BuyerMarketplaceProps> = ({
                     <div className="bg-teal-50/80 backdrop-blur-xs p-4 rounded-xl border border-teal-200/80 space-y-3 shadow-xs">
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div>
-                          <span className="text-[10px] uppercase font-bold text-teal-800">
-                            {isHi ? 'कारीगर का औपचारिक कोटेशन:' : 'Formal Artisan Quotation:'}
-                          </span>
+                          <span className="text-[10px] uppercase font-bold text-teal-800">Formal Artisan Quotation:</span>
                           <div className="text-lg font-extrabold text-slate-900 mt-0.5">
                             ₹{inq.quotation.unitPrice} <span className="text-xs font-normal text-slate-500">/ unit</span>{' '}
                             (Total: ₹{inq.quotation.totalAmount.toLocaleString('en-IN')})
@@ -513,7 +666,7 @@ export const BuyerMarketplace: React.FC<BuyerMarketplaceProps> = ({
                         </div>
 
                         <div className="text-xs text-slate-600">
-                          ⏱️ {isHi ? 'डिलीवरी समय:' : 'Est. Delivery:'} <strong>{inq.quotation.estimatedDeliveryDays} days</strong>
+                          ⏱️ 'Est. Delivery:' <strong>{inq.quotation.estimatedDeliveryDays} days</strong>
                         </div>
                       </div>
 
@@ -528,7 +681,7 @@ export const BuyerMarketplace: React.FC<BuyerMarketplaceProps> = ({
                             className="bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold px-5 py-2.5 rounded-xl flex items-center gap-1.5 shadow-sm shadow-teal-700/20 transition-all cursor-pointer"
                           >
                             <CheckCircle2 className="w-4 h-4" />
-                            <span>{isHi ? 'कोटेशन स्वीकार करें व ऑर्डर करें' : 'Accept Quotation & Confirm Order'}</span>
+                            <span>Accept Quotation & Confirm Order</span>
                           </button>
                         </div>
                       )}
@@ -546,16 +699,12 @@ export const BuyerMarketplace: React.FC<BuyerMarketplaceProps> = ({
          ======================================================== */}
       {activeTab === 'my_orders' && (
         <div className="space-y-4">
-          <h2 className="text-base font-bold text-slate-900">
-            {isHi ? 'आपके सक्रिय ऑर्डर्स व ट्रैकिंग' : 'Confirmed Orders & Real-time Tracking'}
-          </h2>
+          <h2 className="text-base font-bold text-slate-900">Confirmed Orders & Real-time Tracking</h2>
 
           {buyerOrders.length === 0 ? (
             <div className="bg-slate-50/80 backdrop-blur-sm p-8 rounded-2xl text-center border border-dashed border-slate-200">
               <Truck className="w-10 h-10 text-slate-400 mx-auto mb-2" />
-              <p className="text-xs text-slate-500">
-                {isHi ? 'वर्तमान में कोई सक्रिय ऑर्डर नहीं है।' : 'No placed orders yet.'}
-              </p>
+              <p className="text-xs text-slate-500">No placed orders yet.</p>
             </div>
           ) : (
             <div className="space-y-4">
@@ -569,7 +718,7 @@ export const BuyerMarketplace: React.FC<BuyerMarketplaceProps> = ({
                       <span className="text-xs font-bold text-teal-700 font-mono">{order.orderNumber}</span>
                       <h3 className="text-sm font-bold text-slate-900">Artisan: {order.artisanName}</h3>
                       <p className="text-xs text-slate-500">
-                        {isHi ? 'कुल मूल्य:' : 'Total Value:'}{' '}
+                        'Total Value:'{' '}
                         <strong className="text-emerald-700">₹{order.totalAmount.toLocaleString('en-IN')}</strong> (Govt
                         Escrow Protected)
                       </p>
@@ -600,9 +749,7 @@ export const BuyerMarketplace: React.FC<BuyerMarketplaceProps> = ({
 
                   {/* Progress log */}
                   <div className="text-[11px] text-slate-500 bg-slate-50/80 backdrop-blur-xs p-3 rounded-xl border border-slate-100/80">
-                    <span className="font-bold text-slate-800 block mb-1">
-                      {isHi ? 'शिपिंग व निर्माण लॉग:' : 'Tracking Timeline:'}
-                    </span>
+                    <span className="font-bold text-slate-800 block mb-1">Tracking Timeline:</span>
                     <ul className="space-y-1">
                       {order.timeline.map((t, idx) => (
                         <li key={idx} className="flex items-center gap-2">
@@ -656,10 +803,10 @@ export const BuyerMarketplace: React.FC<BuyerMarketplaceProps> = ({
                     <button
                       onClick={() =>
                         speakText(
-                          isHi
+                          false
                             ? activeProduct.hindiDescription || activeProduct.description
                             : activeProduct.description,
-                          isHi ? 'hi' : 'en'
+                          false ? 'hi' : 'en'
                         )
                       }
                       className="p-1.5 rounded-lg text-teal-700 bg-teal-50 hover:bg-teal-100 cursor-pointer transition-colors"
@@ -670,7 +817,7 @@ export const BuyerMarketplace: React.FC<BuyerMarketplaceProps> = ({
                   </div>
 
                   <h2 className="text-lg font-bold text-slate-900">
-                    {isHi ? activeProduct.hindiName || activeProduct.name : activeProduct.name}
+                    {false ? activeProduct.hindiName || activeProduct.name : activeProduct.name}
                   </h2>
 
                   <div className="text-2xl font-extrabold text-teal-800">
@@ -678,19 +825,19 @@ export const BuyerMarketplace: React.FC<BuyerMarketplaceProps> = ({
                   </div>
 
                   <p className="text-xs text-slate-600 leading-relaxed">
-                    {isHi ? activeProduct.hindiDescription : activeProduct.description}
+                    {false ? activeProduct.hindiDescription : activeProduct.description}
                   </p>
 
                   <div className="bg-slate-50/80 backdrop-blur-xs p-3.5 rounded-2xl border border-slate-200/70 text-xs space-y-1.5 text-slate-800">
                     <div>
-                      <strong className="text-slate-900">{isHi ? 'सामग्री:' : 'Materials:'}</strong>{' '}
+                      <strong className="text-slate-900">Materials:</strong>{' '}
                       {Array.isArray(activeProduct.materials) ? activeProduct.materials.join(', ') : activeProduct.materials}
                     </div>
                     <div>
-                      <strong className="text-slate-900">{isHi ? 'नाप / आकार:' : 'Dimensions:'}</strong> {activeProduct.dimensions}
+                      <strong className="text-slate-900">Dimensions:</strong> {activeProduct.dimensions}
                     </div>
                     <div>
-                      <strong className="text-slate-900">{isHi ? 'उत्पादन समय:' : 'Craft Cycle:'}</strong> {activeProduct.productionTime}
+                      <strong className="text-slate-900">Craft Cycle:</strong> {activeProduct.productionTime}
                     </div>
                   </div>
                 </div>
@@ -701,9 +848,7 @@ export const BuyerMarketplace: React.FC<BuyerMarketplaceProps> = ({
               <button
                 onClick={() => setActiveProduct(null)}
                 className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-200/70 rounded-xl cursor-pointer transition-colors"
-              >
-                {isHi ? 'बंद करें' : 'Close'}
-              </button>
+              >Close</button>
 
               <button
                 onClick={() => {
@@ -714,7 +859,7 @@ export const BuyerMarketplace: React.FC<BuyerMarketplaceProps> = ({
                 className="bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold px-6 py-2.5 rounded-xl shadow-sm shadow-teal-700/20 transition-all cursor-pointer flex items-center gap-1.5"
               >
                 <Send className="w-4 h-4" />
-                <span>{isHi ? 'थोक कोटेशन मांगें (Submit Bulk RFQ)' : 'Submit Bulk RFQ'}</span>
+                <span>Submit Bulk RFQ</span>
               </button>
             </div>
           </div>
@@ -728,12 +873,8 @@ export const BuyerMarketplace: React.FC<BuyerMarketplaceProps> = ({
         <div className="bg-white/85 backdrop-blur-md p-6 rounded-2xl border border-slate-200/70 shadow-sm shadow-slate-200/50">
           <div className="flex items-center justify-between border-b border-slate-100/80 pb-4 mb-6">
             <div>
-              <h2 className="text-base font-bold text-slate-900">
-                {isHi ? 'प्रोफ़ाइल सेटिंग्स' : 'Buyer Profile Settings'}
-              </h2>
-              <p className="text-xs text-slate-500">
-                {isHi ? 'अपनी संस्था और संपर्क विवरण अपडेट करें' : 'Update your organization and contact details'}
-              </p>
+              <h2 className="text-base font-bold text-slate-900">Buyer Profile Settings</h2>
+              <p className="text-xs text-slate-500">Update your organization and contact details</p>
             </div>
             {!isEditingProfile && (
               <button
@@ -742,9 +883,7 @@ export const BuyerMarketplace: React.FC<BuyerMarketplaceProps> = ({
                   setIsEditingProfile(true);
                 }}
                 className="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3 py-1 rounded-lg transition-colors cursor-pointer"
-              >
-                {isHi ? 'संपादित करें' : 'Edit Profile'}
-              </button>
+              >Edit Profile</button>
             )}
           </div>
 
@@ -752,39 +891,39 @@ export const BuyerMarketplace: React.FC<BuyerMarketplaceProps> = ({
             <div className="bg-slate-50 p-6 rounded-2xl border border-slate-200">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs font-medium text-slate-700">
                 <div>
-                  <label className="block mb-1">{isHi ? 'संस्था का नाम' : 'Organization Name'}</label>
+                  <label className="block mb-1">Organization Name</label>
                   <input type="text" value={editProfileData.organization || ''} onChange={e => setEditProfileData({...editProfileData, organization: e.target.value})} className="w-full border rounded-lg p-2 focus:ring-2 focus:ring-teal-500 outline-hidden" />
                 </div>
                 <div>
-                  <label className="block mb-1">{isHi ? 'संपर्क व्यक्ति का नाम' : 'Contact Name'}</label>
+                  <label className="block mb-1">Contact Name</label>
                   <input type="text" value={editProfileData.name || ''} onChange={e => setEditProfileData({...editProfileData, name: e.target.value})} className="w-full border rounded-lg p-2 focus:ring-2 focus:ring-teal-500 outline-hidden" />
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="block mb-1">{isHi ? 'ईमेल' : 'Email Address'}</label>
+                  <label className="block mb-1">Email Address</label>
                   <input type="email" value={editProfileData.email || ''} onChange={e => setEditProfileData({...editProfileData, email: e.target.value})} className="w-full border rounded-lg p-2 focus:ring-2 focus:ring-teal-500 outline-hidden" />
                 </div>
                 <div>
-                  <label className="block mb-1">{isHi ? 'फ़ोन नंबर' : 'Phone Number'}</label>
+                  <label className="block mb-1">Phone Number</label>
                   <input type="text" value={editProfileData.phone || ''} onChange={e => setEditProfileData({...editProfileData, phone: e.target.value})} className="w-full border rounded-lg p-2 focus:ring-2 focus:ring-teal-500 outline-hidden" />
                 </div>
                 <div>
-                  <label className="block mb-1">{isHi ? 'व्यवसाय का प्रकार' : 'Business Type'}</label>
+                  <label className="block mb-1">Business Type</label>
                   <input type="text" value={editProfileData.businessType || ''} onChange={e => setEditProfileData({...editProfileData, businessType: e.target.value as any})} className="w-full border rounded-lg p-2 focus:ring-2 focus:ring-teal-500 outline-hidden" />
                 </div>
                 <div className="sm:col-span-2">
                   <ImageUpload 
                     currentImageUrl={editProfileData.profileImage}
                     onImageUploaded={(url) => setEditProfileData({...editProfileData, profileImage: url})}
-                    label={isHi ? 'प्रोफ़ाइल छवि अपलोड करें' : 'Upload Profile Image'}
+                    label='Upload Profile Image'
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="block mb-1">{isHi ? 'पता / स्थान' : 'Location / Address'}</label>
+                  <label className="block mb-1">Location / Address</label>
                   <input type="text" value={editProfileData.location || ''} onChange={e => setEditProfileData({...editProfileData, location: e.target.value})} className="w-full border rounded-lg p-2 focus:ring-2 focus:ring-teal-500 outline-hidden" />
                 </div>
               </div>
               <div className="flex gap-2 justify-end mt-4">
-                <button onClick={() => setIsEditingProfile(false)} className="px-4 py-2 rounded-lg text-slate-600 bg-slate-200 hover:bg-slate-300 font-bold text-xs cursor-pointer">{isHi ? 'रद्द करें' : 'Cancel'}</button>
+                <button onClick={() => setIsEditingProfile(false)} className="px-4 py-2 rounded-lg text-slate-600 bg-slate-200 hover:bg-slate-300 font-bold text-xs cursor-pointer">Cancel</button>
                 <button 
                   onClick={() => {
                     if (onUpdateBuyerProfile && editProfileData) {
@@ -793,9 +932,7 @@ export const BuyerMarketplace: React.FC<BuyerMarketplaceProps> = ({
                     setIsEditingProfile(false);
                   }} 
                   className="px-4 py-2 rounded-lg text-white bg-teal-600 hover:bg-teal-700 font-bold text-xs cursor-pointer"
-                >
-                  {isHi ? 'सहेजें' : 'Save Changes'}
-                </button>
+                >Save Changes</button>
               </div>
             </div>
           ) : (
@@ -807,9 +944,9 @@ export const BuyerMarketplace: React.FC<BuyerMarketplaceProps> = ({
                   <p className="text-sm text-slate-500">{buyer.businessType} • {buyer.location}</p>
                 </div>
                 <div className="text-xs text-slate-600 grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <p><span className="font-semibold text-slate-700">{isHi ? 'संपर्क व्यक्ति:' : 'Contact Person:'}</span> {buyer.name}</p>
-                  <p><span className="font-semibold text-slate-700">{isHi ? 'ईमेल:' : 'Email:'}</span> {buyer.email}</p>
-                  <p><span className="font-semibold text-slate-700">{isHi ? 'फ़ोन:' : 'Phone:'}</span> {buyer.phone}</p>
+                  <p><span className="font-semibold text-slate-700">Contact Person:</span> {buyer.name}</p>
+                  <p><span className="font-semibold text-slate-700">Email:</span> {buyer.email}</p>
+                  <p><span className="font-semibold text-slate-700">Phone:</span> {buyer.phone}</p>
                 </div>
               </div>
             </div>
@@ -825,7 +962,7 @@ export const BuyerMarketplace: React.FC<BuyerMarketplaceProps> = ({
           <div className="bg-white/95 backdrop-blur-md w-full max-w-xl rounded-3xl shadow-2xl shadow-slate-900/20 border border-slate-200/80 overflow-hidden space-y-4">
             <div className="bg-slate-900/95 backdrop-blur-sm text-white px-6 py-4 flex items-center justify-between border-b border-slate-800/80">
               <div>
-                <h3 className="text-base font-bold">{isHi ? 'थोक कोटेशन अनुरोध (B2B Bulk RFQ)' : 'Submit Bulk Procurement RFQ'}</h3>
+                <h3 className="text-base font-bold">Submit Bulk Procurement RFQ</h3>
                 <p className="text-xs text-teal-300">Artisan: {rfqProduct.artisanName}</p>
               </div>
               <button
@@ -851,9 +988,7 @@ export const BuyerMarketplace: React.FC<BuyerMarketplaceProps> = ({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="font-semibold text-slate-700 block mb-1">
-                    {isHi ? 'आवश्यक मात्रा (Units):' : 'Required Quantity (Units):'}
-                  </label>
+                  <label className="font-semibold text-slate-700 block mb-1">Required Quantity (Units):</label>
                   <input
                     type="number"
                     value={rfqQuantity}
@@ -863,9 +998,7 @@ export const BuyerMarketplace: React.FC<BuyerMarketplaceProps> = ({
                 </div>
 
                 <div>
-                  <label className="font-semibold text-slate-700 block mb-1">
-                    {isHi ? 'लक्षित मूल्य (₹ / Unit):' : 'Target Price (₹ / Unit):'}
-                  </label>
+                  <label className="font-semibold text-slate-700 block mb-1">Target Price (₹ / Unit):</label>
                   <input
                     type="number"
                     value={rfqTargetPrice}
@@ -877,9 +1010,7 @@ export const BuyerMarketplace: React.FC<BuyerMarketplaceProps> = ({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="font-semibold text-slate-700 block mb-1">
-                    {isHi ? 'डिलीवरी आवश्यक तिथि:' : 'Required by Date:'}
-                  </label>
+                  <label className="font-semibold text-slate-700 block mb-1">Required by Date:</label>
                   <input
                     type="date"
                     value={rfqDeliveryDate}
@@ -889,9 +1020,7 @@ export const BuyerMarketplace: React.FC<BuyerMarketplaceProps> = ({
                 </div>
 
                 <div>
-                  <label className="font-semibold text-slate-700 block mb-1">
-                    {isHi ? 'डिलीवरी गंतव्य शहर:' : 'Destination Delivery City:'}
-                  </label>
+                  <label className="font-semibold text-slate-700 block mb-1">Destination Delivery City:</label>
                   <input
                     type="text"
                     value={rfqLocation}
@@ -902,9 +1031,7 @@ export const BuyerMarketplace: React.FC<BuyerMarketplaceProps> = ({
               </div>
 
               <div>
-                <label className="font-semibold text-slate-700 block mb-1">
-                  {isHi ? 'विशेष आवश्यकताएं / नोट:' : 'Custom Requirements & Specifications:'}
-                </label>
+                <label className="font-semibold text-slate-700 block mb-1">Custom Requirements & Specifications:</label>
                 <textarea
                   value={rfqMessage}
                   onChange={e => setRfqMessage(e.target.value)}
@@ -918,9 +1045,7 @@ export const BuyerMarketplace: React.FC<BuyerMarketplaceProps> = ({
               <button
                 onClick={() => setIsRfqModalOpen(false)}
                 className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-200/70 rounded-xl cursor-pointer transition-colors"
-              >
-                {isHi ? 'रद्द करें' : 'Cancel'}
-              </button>
+              >Cancel</button>
 
               <button
                 onClick={handleSubmitRfq}
@@ -930,16 +1055,176 @@ export const BuyerMarketplace: React.FC<BuyerMarketplaceProps> = ({
                 <Send className="w-3.5 h-3.5" />
                 <span>
                   {isSubmittingRfq
-                    ? isHi
+                    ? false
                       ? 'भेजा जा रहा है...'
                       : 'Sending RFQ...'
-                    : isHi
+                    : false
                     ? 'अनुरोध भेजें'
                     : 'Submit Inquiry to Artisan'}
                 </span>
               </button>
             </div>
           </div>
+        </div>
+      )}
+      
+      {/* ========================================================
+          TAB 5: MESSAGES
+         ======================================================== */}
+      {activeTab === 'messages' && (
+        <div ref={messagingContainerRef} className="flex h-[calc(100vh-14rem)] bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm max-w-[1400px] mx-auto animate-in fade-in slide-in-from-bottom-4 duration-300">
+          {/* Sidebar */}
+          <div className="w-80 border-r border-slate-200 bg-slate-50 flex flex-col">
+            <div className="p-4 border-b border-slate-200 bg-white">
+              <h3 className="font-bold text-slate-900 tracking-tight">Messages</h3>
+              <div className="relative mt-3">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input type="text" placeholder="Search conversations..." className="w-full bg-slate-100 border-none rounded-xl py-2 pl-9 pr-4 text-xs focus:ring-2 focus:ring-teal-600/20 outline-none" />
+              </div>
+            </div>
+            <div className="flex-1 overflow-y-auto">
+              {conversations.map(conv => (
+                  <div 
+                    key={conv.id} 
+                    onClick={() => { setActiveConversationId(conv.id); setConversations(conversations.map(c => c.id === conv.id ? { ...c, unreadCount: 0 } : c)); }}
+                    className={`p-4 border-b border-slate-100 cursor-pointer transition-colors ${activeConversationId === conv.id ? 'bg-white border-l-4 border-l-teal-600' : 'hover:bg-slate-100 border-l-4 border-l-transparent'}`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <img src={conv.participantAvatar} alt={conv.participantName} className="w-10 h-10 rounded-full object-cover border border-slate-200" />
+                      <div className="flex-1 min-w-0">
+                        <div className="flex justify-between items-baseline mb-0.5">
+                          <h4 className="font-bold text-sm text-slate-900 truncate">{conv.participantName}</h4>
+                          <span className="text-[10px] text-slate-400 shrink-0">{new Date(conv.updatedAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
+                        </div>
+                        <div className="text-[10px] text-teal-700 font-semibold mb-1 truncate">{conv.participantOrg}</div>
+                        <div className="flex justify-between items-center gap-2">
+                          <p className={`text-xs truncate ${conv.unreadCount > 0 ? 'font-bold text-slate-900' : 'text-slate-500'}`}>
+                            {conv.lastMessage?.text || 'No messages yet'}
+                          </p>
+                          {conv.unreadCount > 0 && (
+                            <span className="w-4 h-4 bg-teal-600 text-white rounded-full flex items-center justify-center text-[9px] font-bold shrink-0">{conv.unreadCount}</span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+            </div>
+          </div>
+          
+          {/* Chat Area */}
+          {activeConversationId ? (() => {
+            const activeConv = conversations.find(c => c.id === activeConversationId);
+            const convMessages = messages.filter(m => m.conversationId === activeConversationId).sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
+            
+            return (
+              <div className="flex-1 flex flex-col bg-white min-w-0">
+                {/* Chat Header */}
+                <div className="h-16 border-b border-slate-200 px-6 flex items-center justify-between shrink-0">
+                  <div className="flex items-center gap-3">
+                    <img src={activeConv?.participantAvatar} alt={activeConv?.participantName} className="w-10 h-10 rounded-full object-cover" />
+                    <div>
+                      <h3 className="font-bold text-slate-900">{activeConv?.participantName}</h3>
+                      <p className="text-xs text-teal-700 font-semibold">{activeConv?.participantOrg}</p>
+                    </div>
+                  </div>
+                  <div className="flex gap-2">
+                    <button className="p-2 text-slate-400 hover:bg-slate-50 hover:text-slate-600 rounded-full transition-colors"><Search className="w-4 h-4" /></button>
+                    <button className="p-2 text-slate-400 hover:bg-slate-50 hover:text-slate-600 rounded-full transition-colors"><MoreVertical className="w-4 h-4" /></button>
+                  </div>
+                </div>
+                
+                {/* Chat Messages */}
+                <div className="flex-1 overflow-y-auto p-6 space-y-4 bg-slate-50/50">
+                  <div className="text-center mb-6">
+                    <span className="text-[10px] font-semibold text-slate-400 bg-slate-100 px-3 py-1 rounded-full">Today</span>
+                  </div>
+                  
+                  {convMessages.map(msg => {
+                    const isMe = msg.senderId === buyer.id;
+                    const relatedInquiry = msg.inquiryId ? buyerInquiries.find(i => i.id === msg.inquiryId) : null;
+                    
+                    return (
+                      <div key={msg.id} className="flex flex-col">
+                        {relatedInquiry && (
+                          <div className="bg-teal-50 border border-teal-100 rounded-2xl p-4 my-2 mx-auto max-w-md shadow-sm w-full">
+                            <div className="flex items-center justify-between mb-3">
+                              <div>
+                                <h4 className="font-bold text-teal-900 text-sm">RFQ Submitted: {relatedInquiry.productName}</h4>
+                                <p className="text-xs text-teal-700 mt-0.5">Quantity: {relatedInquiry.quantity} Units • Target: ₹{relatedInquiry.targetPrice}/unit</p>
+                              </div>
+                              <div className="bg-teal-100 text-teal-800 text-[10px] font-bold px-2 py-1 rounded-md uppercase tracking-wider">
+                                {relatedInquiry.status === 'pending' ? 'Pending Quote' : 'Quote Received'}
+                              </div>
+                            </div>
+                            
+                            {(relatedInquiry.status === 'quoted' || relatedInquiry.status === 'quotation_sent') && (
+                              <div className="bg-white p-4 rounded-xl mt-3 border border-teal-200 shadow-sm">
+                                <h5 className="text-xs font-bold text-slate-900 mb-2 border-b border-slate-100 pb-2">Artisan's Quotation</h5>
+                                <div className="flex justify-between items-center mb-3">
+                                  <div className="flex flex-col">
+                                    <span className="text-sm font-bold text-teal-900">₹{relatedInquiry.quotation?.unitPrice || '0'} / unit</span>
+                                    <span className="text-xs text-slate-500 font-semibold">Total: ₹{(relatedInquiry.quantity * (relatedInquiry.quotation?.unitPrice || 0)).toLocaleString('en-IN')}</span>
+                                  </div>
+                                  <span className="text-xs text-slate-500 flex items-center gap-1"><Truck className="w-3 h-3" /> Delivery in 14 days</span>
+                                </div>
+                                <button 
+                                  onClick={() => onAcceptQuotationAndOrder(relatedInquiry)}
+                                  className="w-full bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold py-2.5 px-4 rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-2"
+                                >
+                                  <CheckCircle2 className="w-4 h-4" />
+                                  Accept & Convert to Order
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                        
+                        <div className={`flex ${isMe ? 'justify-end' : 'justify-start'}`}>
+                          <div className={`max-w-[70%] rounded-2xl px-4 py-2.5 ${isMe ? 'bg-teal-600 text-white rounded-br-sm shadow-sm' : 'bg-white text-slate-800 border border-slate-200 rounded-bl-sm shadow-sm'}`}>
+                            <p className="text-sm leading-relaxed">{msg.text}</p>
+                            <div className={`text-[9px] mt-1 text-right ${isMe ? 'text-teal-100' : 'text-slate-400'}`}>
+                              {new Date(msg.timestamp).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                  <div ref={messagesEndRef} />
+                </div>
+                
+                {/* Chat Input */}
+                <div className="p-4 border-t border-slate-200 bg-white shrink-0">
+                  <div className="flex items-end gap-3">
+                    <button className="p-2.5 text-slate-400 hover:bg-slate-50 rounded-xl transition-colors shrink-0"><Plus className="w-5 h-5" /></button>
+                    <div className="flex-1 bg-slate-50 border border-slate-200 rounded-2xl overflow-hidden focus-within:ring-2 focus-within:ring-teal-600/20 focus-within:border-teal-400 transition-all">
+                      <textarea 
+                        value={newMessageText}
+                        onChange={(e) => setNewMessageText(e.target.value)}
+                        onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSendMessage(); } }}
+                        placeholder="Type a message..." 
+                        className="w-full max-h-32 min-h-[44px] bg-transparent border-none p-3 text-sm focus:outline-none resize-none"
+                        rows={1}
+                      />
+                    </div>
+                    <button 
+                      onClick={handleSendMessage}
+                      disabled={!newMessageText.trim()}
+                      className="p-3 bg-teal-600 hover:bg-teal-700 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl transition-colors shrink-0 shadow-sm"
+                    >
+                      <Send className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            );
+          })() : (
+            <div className="flex-1 flex flex-col items-center justify-center bg-white text-slate-400">
+              <MessageSquare className="w-12 h-12 mb-4 opacity-20" />
+              <p className="font-medium text-slate-500">Select a conversation to start chatting</p>
+            </div>
+          )}
         </div>
       )}
     </div>

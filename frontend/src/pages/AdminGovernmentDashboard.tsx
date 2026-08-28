@@ -23,18 +23,15 @@ interface AdminDashboardProps {
   products: Product[];
   inquiries: Inquiry[];
   orders: Order[];
-  language: 'hi' | 'en';
 }
 
 export const AdminGovernmentDashboard: React.FC<AdminDashboardProps> = ({
   metrics,
   products,
   inquiries,
-  orders,
-  language
+  orders
 }) => {
-  const isHi = language === 'hi';
-  const [selectedClusterFilter, setSelectedClusterFilter] = useState<string>('All');
+    const [selectedClusterFilter, setSelectedClusterFilter] = useState<string>('All');
 
   // Export government CSV summary report
   const handleExportReport = () => {
@@ -128,13 +125,11 @@ export const AdminGovernmentDashboard: React.FC<AdminDashboardProps> = ({
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
-                  {isHi ? 'प्रशासनिक डैशबोर्ड' : 'Platform Oversight Dashboard'}
+                  'Platform Oversight Dashboard'
                 </h1>
               </div>
               <p className="text-xs text-slate-300 mt-1">
-                {isHi
-                  ? 'कारीगर डिजिटलीकरण, बाज़ार संपर्क एवं प्रभाव निगरानी'
-                  : 'Artisan Digitization & B2B Market Linkage Monitoring'}
+                'Artisan Digitization & B2B Market Linkage Monitoring'
               </p>
             </div>
           </div>
@@ -145,7 +140,7 @@ export const AdminGovernmentDashboard: React.FC<AdminDashboardProps> = ({
             className="flex items-center justify-center gap-2 bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold px-5 py-2.5 rounded-xl shadow-sm shadow-teal-700/20 transition-all cursor-pointer"
           >
             <Download className="w-4 h-4" />
-            <span>{isHi ? 'रिपोर्ट डाउनलोड करें (CSV)' : 'Export Impact Report (CSV)'}</span>
+            <span>'Export Impact Report (CSV)'</span>
           </button>
         </div>
 
@@ -153,7 +148,7 @@ export const AdminGovernmentDashboard: React.FC<AdminDashboardProps> = ({
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mt-6 pt-6 border-t border-slate-800/80 text-xs">
           <div className="bg-slate-800/80 backdrop-blur-xs p-3.5 rounded-2xl border border-slate-700/80 shadow-xs">
             <span className="text-slate-400 block text-[10px] uppercase font-bold tracking-wider">
-              {isHi ? 'कुल पंजीकृत कारीगर' : 'Registered Artisans'}
+              'Registered Artisans'
             </span>
             <div className="text-xl font-bold text-white mt-1">
               {(metrics?.totalArtisans || 14820).toLocaleString('en-IN')}
@@ -165,7 +160,7 @@ export const AdminGovernmentDashboard: React.FC<AdminDashboardProps> = ({
 
           <div className="bg-slate-800/80 backdrop-blur-xs p-3.5 rounded-2xl border border-slate-700/80 shadow-xs">
             <span className="text-slate-400 block text-[10px] uppercase font-bold tracking-wider">
-              {isHi ? 'डिजिटाइज्ड उत्पाद' : 'Digitized Products'}
+              'Digitized Products'
             </span>
             <div className="text-xl font-bold text-white mt-1">
               {(metrics?.totalProducts || 48930).toLocaleString('en-IN')}
@@ -177,7 +172,7 @@ export const AdminGovernmentDashboard: React.FC<AdminDashboardProps> = ({
 
           <div className="bg-slate-800/80 backdrop-blur-xs p-3.5 rounded-2xl border border-slate-700/80 shadow-xs">
             <span className="text-slate-400 block text-[10px] uppercase font-bold tracking-wider">
-              {isHi ? 'कुल सकल व्यापार (GMV)' : 'Gross Volume (GMV)'}
+              'Gross Volume (GMV)'
             </span>
             <div className="text-xl font-bold text-emerald-400 mt-1">₹18.42 Cr</div>
             <span className="text-[10px] text-emerald-300 font-semibold mt-1 block">Direct Artisan Escrow</span>
@@ -185,7 +180,7 @@ export const AdminGovernmentDashboard: React.FC<AdminDashboardProps> = ({
 
           <div className="bg-slate-800/80 backdrop-blur-xs p-3.5 rounded-2xl border border-slate-700/80 shadow-xs">
             <span className="text-slate-400 block text-[10px] uppercase font-bold tracking-wider">
-              {isHi ? 'सक्रिय क्लस्टर' : 'Artisan Clusters'}
+              'Artisan Clusters'
             </span>
             <div className="text-xl font-bold text-white mt-1">{metrics?.activeClusters || 64}</div>
             <span className="text-[10px] text-teal-300 font-semibold mt-1 block">Across 22 States</span>
@@ -193,7 +188,7 @@ export const AdminGovernmentDashboard: React.FC<AdminDashboardProps> = ({
 
           <div className="bg-slate-800/80 backdrop-blur-xs p-3.5 rounded-2xl border border-slate-700/80 shadow-xs">
             <span className="text-slate-400 block text-[10px] uppercase font-bold tracking-wider">
-              {isHi ? 'AI सफलता दर' : 'AI Accuracy Rate'}
+              'AI Accuracy Rate'
             </span>
             <div className="text-xl font-bold text-teal-400 mt-1">
               {metrics?.aiGenerationSuccessRate || 98.2}%
@@ -203,7 +198,7 @@ export const AdminGovernmentDashboard: React.FC<AdminDashboardProps> = ({
 
           <div className="bg-slate-800/80 backdrop-blur-xs p-3.5 rounded-2xl border border-slate-700/80 shadow-xs">
             <span className="text-slate-400 block text-[10px] uppercase font-bold tracking-wider">
-              {isHi ? 'औसत कैटलॉग समय' : 'Avg Listing Time'}
+              'Avg Listing Time'
             </span>
             <div className="text-xl font-bold text-white mt-1">
               {metrics?.avgCatalogCreationTimeMinutes || 1.4} min
@@ -221,10 +216,10 @@ export const AdminGovernmentDashboard: React.FC<AdminDashboardProps> = ({
             <div>
               <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
                 <MapPin className="w-4 h-4 text-teal-600" />
-                {isHi ? 'राज्य-वार कारीगर क्लस्टर एवं लेन-देन' : 'State-wise Artisan Cluster Metrics'}
+                'State-wise Artisan Cluster Metrics'
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
-                {isHi ? 'स्वयं सहायता समूह लिंकेज' : 'SHG Cluster Digital Linkage'}
+                'SHG Cluster Digital Linkage'
               </p>
             </div>
 
@@ -237,11 +232,11 @@ export const AdminGovernmentDashboard: React.FC<AdminDashboardProps> = ({
             <table className="w-full text-left text-xs border-collapse">
               <thead>
                 <tr className="border-b border-slate-200/80 text-slate-500 font-bold bg-slate-50/80 backdrop-blur-xs">
-                  <th className="p-3 rounded-l-xl">{isHi ? 'क्लस्टर / राज्य' : 'Cluster / State'}</th>
-                  <th className="p-3">{isHi ? 'कारीगर' : 'Artisans'}</th>
-                  <th className="p-3">{isHi ? 'उत्पाद' : 'Products'}</th>
-                  <th className="p-3">{isHi ? 'कुल बिक्री' : 'Revenue (GMV)'}</th>
-                  <th className="p-3 rounded-r-xl">{isHi ? 'वृद्धि' : 'Growth'}</th>
+                  <th className="p-3 rounded-l-xl">'Cluster / State'</th>
+                  <th className="p-3">'Artisans'</th>
+                  <th className="p-3">'Products'</th>
+                  <th className="p-3">'Revenue (GMV)'</th>
+                  <th className="p-3 rounded-r-xl">'Growth'</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100/80">
@@ -272,7 +267,7 @@ export const AdminGovernmentDashboard: React.FC<AdminDashboardProps> = ({
             <div className="flex items-center justify-between border-b border-slate-800/80 pb-3">
               <h3 className="text-xs font-bold uppercase tracking-wider text-teal-400 flex items-center gap-1.5">
                 <Sparkles className="w-4 h-4" />
-                {isHi ? 'AI डिजिटलीकरण प्रभाव' : 'AI Engine Efficiency'}
+                'AI Engine Efficiency'
               </h3>
               <span className="bg-teal-500/20 text-teal-300 text-[10px] font-semibold px-2 py-0.5 rounded-md border border-teal-500/30">
                 Active 99.9%
@@ -325,7 +320,7 @@ export const AdminGovernmentDashboard: React.FC<AdminDashboardProps> = ({
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
             <Activity className="w-4 h-4 text-teal-600" />
-            {isHi ? 'लाइव प्लेटफॉर्म गतिविधियाँ व सुरक्षा ऑडिट' : 'Live Marketplace & Verification Audit Stream'}
+            'Live Marketplace & Verification Audit Stream'
           </h2>
           <span className="text-[11px] text-slate-500 font-medium">Real-time Telemetry</span>
         </div>

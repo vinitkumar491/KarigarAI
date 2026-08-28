@@ -3,13 +3,11 @@ import { motion } from 'motion/react';
 import { Sparkles, ArrowRight, ShieldCheck, ShoppingBag, Palette, Users, Globe, Building2 } from 'lucide-react';
 
 interface LandingPageProps {
-  language: 'hi' | 'en';
-  onGetStarted: () => void;
+    onGetStarted: () => void;
 }
 
-export const LandingPage: React.FC<LandingPageProps> = ({ language, onGetStarted }) => {
-  const isHi = language === 'hi';
-
+export const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted }) => {
+  
   const containerVariants = {
     hidden: { opacity: 0 },
     visible: { 
@@ -49,9 +47,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ language, onGetStarted
           className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/60 backdrop-blur-md border border-white/80 shadow-sm shadow-slate-200/50 mb-8"
         >
           <Sparkles className="w-4 h-4 text-amber-500" />
-          <span className="text-xs sm:text-sm font-semibold bg-gradient-to-r from-teal-700 to-emerald-600 bg-clip-text text-transparent">
-            {isHi ? 'कारीगरों के लिए पहल' : 'Initiative for Artisans'}
-          </span>
+          <span className="text-xs sm:text-sm font-semibold bg-gradient-to-r from-teal-700 to-emerald-600 bg-clip-text text-transparent">Initiative for Artisans</span>
         </motion.div>
 
         <motion.h1 
@@ -60,16 +56,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({ language, onGetStarted
           transition={{ duration: 0.7, delay: 0.2 }}
           className="text-4xl sm:text-6xl md:text-7xl font-extrabold text-slate-900 tracking-tight leading-[1.1] mb-6"
         >
-          {isHi ? (
-            <>
-              सबका हुनर, <span className="text-transparent bg-clip-text bg-gradient-to-r from-teal-600 to-emerald-500">सही बाज़ार</span>
-            </>
-          ) : (
-            <>
-              Empowering Artisans, <br/>
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-teal-600 to-emerald-500">Connecting Markets</span>
-            </>
-          )}
+          <>
+            Empowering Artisans, <br/>
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-teal-600 to-emerald-500">Connecting Markets</span>
+          </>
         </motion.h1>
 
         <motion.p 
@@ -78,9 +68,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ language, onGetStarted
           transition={{ duration: 0.7, delay: 0.3 }}
           className="max-w-2xl text-base sm:text-lg text-slate-600 mb-10 font-medium leading-relaxed"
         >
-          {isHi 
-            ? 'कारीगरAI एक उन्नत डिजिटल प्लेटफॉर्म है जो भारत के पारंपरिक कारीगरों को B2B खरीदारों से सीधे जोड़ता है। AI संचालित कैटलॉगिंग और सुरक्षित भुगतान के साथ।'
-            : 'KarigarAI is an advanced digital platform connecting India\'s master artisans directly with B2B buyers. Featuring AI-powered cataloging, smart pricing, and secure escrow payments.'}
+          KarigarAI is an advanced digital platform connecting India's master artisans directly with B2B buyers. Featuring AI-powered cataloging, smart pricing, and secure escrow payments.
         </motion.p>
 
         <motion.div 
@@ -95,7 +83,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ language, onGetStarted
           >
             <div className="absolute inset-0 bg-gradient-to-r from-teal-500 to-emerald-500 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
             <div className="relative flex items-center justify-center gap-2">
-              <span>{isHi ? 'शुरुआत करें (Get Started)' : 'Get Started Now'}</span>
+              <span>Get Started Now</span>
               <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
             </div>
           </button>
@@ -106,7 +94,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ language, onGetStarted
           >
             <div className="flex items-center justify-center gap-2">
               <ShieldCheck className="w-5 h-5 text-teal-600" />
-              <span>{isHi ? 'प्रवेश (Login)' : 'Login Portal'}</span>
+              <span>Login Portal</span>
             </div>
           </button>
         </motion.div>
@@ -122,32 +110,32 @@ export const LandingPage: React.FC<LandingPageProps> = ({ language, onGetStarted
             <div className="w-12 h-12 rounded-2xl bg-teal-100 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
               <Palette className="w-6 h-6 text-teal-600" />
             </div>
-            <h3 className="text-sm font-bold text-slate-900 mb-2">{isHi ? 'AI संचालित कैटलॉग' : 'AI Smart Catalogs'}</h3>
-            <p className="text-xs text-slate-500">{isHi ? 'कारीगरों के लिए आवाज़ से उत्पाद सूचीबद्ध करने की सुविधा।' : 'Voice-based product listing and automatic enhancements.'}</p>
+            <h3 className="text-sm font-bold text-slate-900 mb-2">AI Smart Catalogs</h3>
+            <p className="text-xs text-slate-500">Voice-based product listing and automatic enhancements.</p>
           </motion.div>
 
           <motion.div variants={itemVariants} className="bg-white/60 backdrop-blur-md p-6 rounded-3xl border border-white/60 shadow-sm shadow-slate-200/50 hover:shadow-md transition-shadow text-left group">
             <div className="w-12 h-12 rounded-2xl bg-amber-100 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
               <Globe className="w-6 h-6 text-amber-600" />
             </div>
-            <h3 className="text-sm font-bold text-slate-900 mb-2">{isHi ? 'बहुभाषी पहुंच' : 'Multilingual Access'}</h3>
-            <p className="text-xs text-slate-500">{isHi ? 'स्थानीय भाषाओं में संचार और व्यापार की सुविधा।' : 'Seamless communication and trading in local languages.'}</p>
+            <h3 className="text-sm font-bold text-slate-900 mb-2">Multilingual Access</h3>
+            <p className="text-xs text-slate-500">Seamless communication and trading in local languages.</p>
           </motion.div>
 
           <motion.div variants={itemVariants} className="bg-white/60 backdrop-blur-md p-6 rounded-3xl border border-white/60 shadow-sm shadow-slate-200/50 hover:shadow-md transition-shadow text-left group">
             <div className="w-12 h-12 rounded-2xl bg-emerald-100 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
               <ShoppingBag className="w-6 h-6 text-emerald-600" />
             </div>
-            <h3 className="text-sm font-bold text-slate-900 mb-2">{isHi ? 'B2B थोक मार्केटप्लेस' : 'B2B Marketplace'}</h3>
-            <p className="text-xs text-slate-500">{isHi ? 'सीधे कॉर्पोरेट और खुदरा खरीदारों से थोक ऑर्डर प्राप्त करें।' : 'Direct bulk orders from corporate and retail buyers.'}</p>
+            <h3 className="text-sm font-bold text-slate-900 mb-2">B2B Marketplace</h3>
+            <p className="text-xs text-slate-500">Direct bulk orders from corporate and retail buyers.</p>
           </motion.div>
 
           <motion.div variants={itemVariants} className="bg-white/60 backdrop-blur-md p-6 rounded-3xl border border-white/60 shadow-sm shadow-slate-200/50 hover:shadow-md transition-shadow text-left group">
             <div className="w-12 h-12 rounded-2xl bg-blue-100 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
               <Building2 className="w-6 h-6 text-blue-600" />
             </div>
-            <h3 className="text-sm font-bold text-slate-900 mb-2">{isHi ? 'सुरक्षित निगरानी' : 'Secure Monitoring'}</h3>
-            <p className="text-xs text-slate-500">{isHi ? 'सुरक्षित और पारदर्शी प्लेटफ़ॉर्म निगरानी।' : 'Secure, transparent platform monitoring.'}</p>
+            <h3 className="text-sm font-bold text-slate-900 mb-2">Secure Monitoring</h3>
+            <p className="text-xs text-slate-500">Secure, transparent platform monitoring.</p>
           </motion.div>
         </motion.div>
       </div>

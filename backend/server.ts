@@ -1,4 +1,4 @@
-import express, { Request, Response, NextFunction } from 'express';
+import express, { Request, Response, NextFunction } from 'express'; 
 import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
@@ -31,6 +31,7 @@ import OrderModel from './src/models/Order';
 import InquiryModel from './src/models/Inquiry';
 import { Artisan } from './src/models/Artisan';
 import { Buyer } from './src/models/Buyer';
+import MessageModel from './src/models/Message';
 
 let notifications: SystemNotification[] = [...INITIAL_NOTIFICATIONS];
 let artisans: ArtisanProfile[] = [...INITIAL_ARTISANS];
@@ -44,9 +45,26 @@ const io = new Server(server, {
 
 io.on('connection', (socket) => {
   console.log('Client connected:', socket.id);
+  
   socket.on('join', (userId) => {
     socket.join(userId);
     console.log(`Socket ${socket.id} joined room ${userId}`);
+  });
+
+  socket.on('chat_message', async (data) => {
+    try {
+      // data: { message, receiverId }
+      const { message, receiverId } = data;
+      
+      // Save message to MongoDB
+      const newMsg = new MessageModel(message);
+      await newMsg.save();
+      
+      // Broadcast to receiver's room
+      socket.to(receiverId).emit('chat_message', message);
+    } catch (err) {
+      console.error('Error handling chat_message:', err);
+    }
   });
 });
 
@@ -158,7 +176,7 @@ function getAI(): GoogleGenAI | null {
 // 1. AI Image Enhancement & Studio Lighting
 app.post('/api/ai/enhance-image', async (req: Request, res: Response) => {
   try {
-    const { imageBase64, backgroundStyle, productHint } = req.body;
+    let { imageBase64, backgroundStyle, productHint } = req.body;
     const ai = getAI();
 
     let detectedProduct = productHint || 'Handcrafted Indian Artisan Item';
@@ -206,6 +224,34 @@ app.post('/api/ai/enhance-image', async (req: Request, res: Response) => {
           detectedCategory = parsed.detectedCategory || detectedCategory;
           enhancementSummary = parsed.enhancementSummary || enhancementSummary;
         }
+        
+        // Step 2: Use Imagen 3 to generate a professional studio photograph based on the detected details
+        try {
+           const bgDesc = backgroundStyle === 'warm_ambient' 
+             ? 'warm ambient lighting, elegant soft shadows, rustic warm backdrop' 
+             : backgroundStyle === 'minimal_lifestyle' 
+             ? 'a minimal, aesthetic lifestyle setting, soft natural sunlight, wooden table' 
+             : 'pure white perfect studio backdrop, perfect studio lighting, isolated';
+             
+           const imagePrompt = `A highly professional, high-resolution e-commerce studio photograph of a handcrafted ${detectedProduct}. The background should be ${bgDesc}. The ${detectedCategory} product is perfectly centered, well-lit, highly detailed, photorealistic, 4k resolution, sharp focus, no blur.`;
+
+           const imageResult = await ai.models.generateImages({
+             model: 'imagen-3.0-generate-002',
+             prompt: imagePrompt,
+             config: {
+               numberOfImages: 1,
+               outputMimeType: 'image/jpeg',
+               aspectRatio: '1:1',
+             }
+           });
+           
+           if (imageResult.generatedImages && imageResult.generatedImages.length > 0) {
+             imageBase64 = 'data:image/jpeg;base64,' + imageResult.generatedImages[0].image.imageBytes;
+           }
+        } catch (imgErr) {
+           console.warn('Imagen 3 generation failed:', imgErr);
+        }
+        
       } catch (err) {
         console.warn('Gemini vision analysis fallback triggered:', err);
       }
@@ -753,6 +799,36 @@ app.put('/api/inquiries/:id', async (req: Request, res: Response) => {
 });
 
 // ----------------------------------------------------
+// MESSAGES ENDPOINTS
+// ----------------------------------------------------
+
+app.get('/api/messages', async (req: Request, res: Response) => {
+  try {
+    const { userId } = req.query;
+    if (!userId) {
+      return res.status(400).json({ success: false, error: 'User ID is required' });
+    }
+    
+    // Find all messages where the conversationId contains the userId (since conv IDs are usually conv-buyerId or involve the user)
+    // Actually, senderId could be the user, or the user is the receiver.
+    // In our model, we don't have a receiverId explicitly stored, but conversationId is typically derived.
+    // For artisans, they see all messages related to their inquiries. 
+    // To keep it simple, we can return messages where senderId is userId, OR conversationId includes userId.
+    
+    const dbMessages = await MessageModel.find({
+      $or: [
+        { senderId: userId },
+        { conversationId: { $regex: userId as string, $options: 'i' } }
+      ]
+    }).sort({ timestamp: 1 });
+    
+    res.json({ success: true, count: dbMessages.length, messages: dbMessages });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ----------------------------------------------------
 // ORDERS ENDPOINTS
 // ----------------------------------------------------
 
@@ -969,6 +1045,107 @@ app.get('/api/profiles/artisans', async (req: Request, res: Response) => {
     res.json({ success: true, artisans: artisans.map(a => ({ ...a, id: a._id })) });
   } catch (err: any) {
     res.status(500).json({ error: err.message });
+  }
+});
+
+// ----------------------------------------------------
+// SHIPROCKET API INTEGRATION
+// ----------------------------------------------------
+let shiprocketToken = process.env.SHIPROCKET_API_KEY || '';
+let shiprocketTokenExpiry = process.env.SHIPROCKET_API_KEY ? Infinity : 0;
+
+async function getShiprocketToken() {
+  if (process.env.SHIPROCKET_API_KEY) {
+    return process.env.SHIPROCKET_API_KEY;
+  }
+  
+  const email = process.env.SHIPROCKET_EMAIL;
+  const password = process.env.SHIPROCKET_PASSWORD;
+  
+  if (!email || !password) {
+    return null; // Missing credentials, use mock
+  }
+  
+  if (shiprocketToken && Date.now() < shiprocketTokenExpiry) {
+    return shiprocketToken;
+  }
+  
+  try {
+    const response = await fetch('https://apiv2.shiprocket.in/v1/external/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password })
+    });
+    
+    const data: any = await response.json();
+    if (data.token) {
+      shiprocketToken = data.token;
+      shiprocketTokenExpiry = Date.now() + 24 * 60 * 60 * 1000; // Cache for 24h
+      return shiprocketToken;
+    }
+  } catch (err) {
+    console.error('Shiprocket Auth Error:', err);
+  }
+  return null;
+}
+
+app.post('/api/shipping/calculate', async (req: Request, res: Response): Promise<any> => {
+  try {
+    const { pickup_postcode, delivery_postcode, weight, cod } = req.body;
+    
+    if (!pickup_postcode || !delivery_postcode || !weight) {
+      return res.status(400).json({ success: false, error: 'Missing required shipping parameters' });
+    }
+    
+    const token = await getShiprocketToken();
+    
+    if (token) {
+      // Real API Call
+      try {
+        const response = await fetch(`https://apiv2.shiprocket.in/v1/external/courier/serviceability/?pickup_postcode=${pickup_postcode}&delivery_postcode=${delivery_postcode}&weight=${weight}&cod=${cod || 0}`, {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          }
+        });
+        
+        if (response.ok) {
+          const data: any = await response.json();
+          if (data.status === 200 && data.data && data.data.available_courier_companies && data.data.available_courier_companies.length > 0) {
+            // Find the cheapest courier
+            const couriers = data.data.available_courier_companies;
+            const cheapest = couriers.reduce((prev: any, curr: any) => (prev.rate < curr.rate ? prev : curr));
+            
+            return res.json({
+              success: true,
+              rate: cheapest.rate,
+              estimatedDeliveryDays: cheapest.etd,
+              courierName: cheapest.courier_name,
+              isMock: false
+            });
+          }
+        } else {
+          console.warn(`Shiprocket API returned error status ${response.status}: ${await response.text()}`);
+        }
+      } catch (apiErr) {
+        console.warn('Shiprocket API execution failed:', apiErr);
+      }
+    }
+    
+    // Fallback to Mock Data (if credentials are empty or API fails)
+    console.warn('Using Mock Shiprocket Shipping Rate (No Credentials or API unavailable)');
+    const mockRate = 45 + Math.floor(Math.random() * 50); // ₹45 to ₹95
+    return res.json({
+      success: true,
+      rate: mockRate,
+      estimatedDeliveryDays: 4,
+      courierName: 'Delhivery Surface (Mock)',
+      isMock: true
+    });
+    
+  } catch (err: any) {
+    return res.status(500).json({ success: false, error: err.message });
   }
 });
 

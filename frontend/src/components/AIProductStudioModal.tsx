@@ -39,8 +39,7 @@ interface AIProductStudioModalProps {
   artisanId: string;
   artisanName: string;
   artisanLocation: string;
-  language: 'hi' | 'en';
-}
+  }
 
 export const AIProductStudioModal: React.FC<AIProductStudioModalProps> = ({
   isOpen,
@@ -48,12 +47,9 @@ export const AIProductStudioModal: React.FC<AIProductStudioModalProps> = ({
   onProductCreated,
   artisanId,
   artisanName,
-  artisanLocation,
-  language
-}) => {
+  artisanLocation}) => {
   if (!isOpen) return null;
-
-  const isHi = language === 'hi';
+  const isHi = false;
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4 | 5>(1);
 
   // Step 1: Image Studio State
@@ -98,7 +94,7 @@ export const AIProductStudioModal: React.FC<AIProductStudioModalProps> = ({
       const recognition = new SpeechRecognition();
       recognition.continuous = true;
       recognition.interimResults = true;
-      recognition.lang = isHi ? 'hi-IN' : 'en-IN';
+      recognition.lang = false ? 'hi-IN' : 'en-IN';
 
       recognition.onresult = (event: any) => {
         let interim = '';
@@ -177,6 +173,9 @@ export const AIProductStudioModal: React.FC<AIProductStudioModalProps> = ({
       const data = await res.json();
       if (data.success) {
         setImageEnhanceData(data);
+        if (data.enhancedImage) {
+          setSelectedImage(data.enhancedImage);
+        }
       }
     } catch (err) {
       console.error(err);
@@ -194,7 +193,7 @@ export const AIProductStudioModal: React.FC<AIProductStudioModalProps> = ({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           transcript: voiceTranscript,
-          language: isHi ? 'hi' : 'en'
+          language: false ? 'hi' : 'en'
         })
       });
       const data = await res.json();
@@ -440,18 +439,10 @@ export const AIProductStudioModal: React.FC<AIProductStudioModalProps> = ({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-lg font-bold text-white">
-                  {isHi ? 'AI जादूई कैटलॉग स्टूडियो' : 'KarigarAI Smart Catalog Studio'}
-                </h2>
-                <span className="bg-teal-500/20 text-teal-300 text-[10px] font-semibold px-2 py-0.5 rounded-full border border-teal-500/30">
-                  {isHi ? 'आसान 5 चरण' : '5-Step Guided'}
-                </span>
+                <h2 className="text-lg font-bold text-white">KarigarAI Smart Catalog Studio</h2>
+                <span className="bg-teal-500/20 text-teal-300 text-[10px] font-semibold px-2 py-0.5 rounded-full border border-teal-500/30">5-Step Guided</span>
               </div>
-              <p className="text-xs text-slate-300">
-                {isHi
-                  ? 'फोटो लें, आवाज़ से बताएं — AI बाकी काम स्वयं करेगा!'
-                  : 'Snap a photo, describe by voice — AI handles descriptions, translations & pricing!'}
-              </p>
+              <p className="text-xs text-slate-300">Snap a photo, describe by voice — AI handles descriptions, translations & pricing!</p>
             </div>
           </div>
 
@@ -485,7 +476,7 @@ export const AIProductStudioModal: React.FC<AIProductStudioModalProps> = ({
                     {isDone ? <CheckCircle2 className="w-4 h-4 text-teal-600" /> : s.num}
                   </div>
                   <span className="text-[10px] sm:text-xs truncate w-full">
-                    {isHi ? s.titleHi : s.titleEn}
+                    {false ? s.titleHi : s.titleEn}
                   </span>
                 </button>
               );
@@ -503,22 +494,16 @@ export const AIProductStudioModal: React.FC<AIProductStudioModalProps> = ({
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                    <Camera className="w-5 h-5 text-teal-600" />
-                    {isHi ? 'चरण 1: उत्पाद की फोटो चुनें या लें' : 'Step 1: Capture or Select Product Photo'}
-                  </h3>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    {isHi
-                      ? 'AI अपने आप रोशनी सुधारेगा, पृष्ठभूमि हटाएगा और स्टूडियो जैसा लुक देगा।'
-                      : 'AI enhances lighting, removes background clutter, and creates studio-grade imagery.'}
-                  </p>
+                    <Camera className="w-5 h-5 text-teal-600" />Step 1: Capture or Select Product Photo</h3>
+                  <p className="text-xs text-slate-500 mt-0.5">AI enhances lighting, removes background clutter, and creates studio-grade imagery.</p>
                 </div>
                 <button
                   onClick={() =>
                     speakText(
-                      isHi
+                      false
                         ? 'कृपया अपने उत्पाद की फोटो चुनें या नीचे दिए गए नमूनों में से एक चुनें।'
                         : 'Please choose or snap a product photo.',
-                      isHi ? 'hi' : 'en'
+                      false ? 'hi' : 'en'
                     )
                   }
                   className="p-2 rounded-xl text-teal-700 bg-teal-50/80 hover:bg-teal-100/80 border border-teal-200/80 cursor-pointer shadow-2xs"
@@ -530,22 +515,16 @@ export const AIProductStudioModal: React.FC<AIProductStudioModalProps> = ({
 
               <div className="flex flex-wrap gap-3 mb-6">
                 <label className="flex items-center gap-2 px-4 py-2.5 bg-teal-600 text-white rounded-xl hover:bg-teal-700 cursor-pointer shadow-md transition-all active:scale-95 text-sm font-medium border border-teal-500/20">
-                  <Upload className="w-4 h-4" />
-                  {isHi ? 'फोटो अपलोड करें' : 'Upload Photo'}
-                  <input type="file" accept="image/*" className="hidden" onChange={handleImageUpload} />
+                  <Upload className="w-4 h-4" />Upload Photo<input type="file" accept="image/*" className="hidden" onChange={handleImageUpload} />
                 </label>
                 <label className="flex items-center gap-2 px-4 py-2.5 bg-slate-800 text-white rounded-xl hover:bg-slate-900 cursor-pointer shadow-md transition-all active:scale-95 text-sm font-medium border border-slate-700">
-                  <Camera className="w-4 h-4 text-teal-400" />
-                  {isHi ? 'कैमरा से खींचें' : 'Capture Photo'}
-                  <input type="file" accept="image/*" capture="environment" className="hidden" onChange={handleImageUpload} />
+                  <Camera className="w-4 h-4 text-teal-400" />Capture Photo<input type="file" accept="image/*" capture="environment" className="hidden" onChange={handleImageUpload} />
                 </label>
               </div>
 
               {/* Sample Craft Presets */}
               <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-2">
-                  {isHi ? 'या, त्वरित नमूना क्राफ्ट चुनें (Or, Choose Quick Preset):' : 'Or, Choose Quick Artisan Sample:'}
-                </label>
+                <label className="text-xs font-semibold text-slate-700 block mb-2">Or, Choose Quick Artisan Sample:</label>
                 <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
                   {[
                     {
@@ -605,7 +584,7 @@ export const AIProductStudioModal: React.FC<AIProductStudioModalProps> = ({
                         className="w-full h-16 sm:h-20 object-cover rounded-lg"
                       />
                       <div className="p-1 text-[10px] font-medium text-slate-800 truncate">
-                        {isHi ? preset.name : preset.en}
+                        {false ? preset.name : preset.en}
                       </div>
                     </button>
                   ))}
@@ -617,13 +596,9 @@ export const AIProductStudioModal: React.FC<AIProductStudioModalProps> = ({
                 {/* Left: Current Image Preview with Background filter */}
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-slate-700">
-                      {isHi ? 'AI स्टूडियो दृश्य (Preview):' : 'AI Studio Output View:'}
-                    </span>
+                    <span className="text-xs font-semibold text-slate-700">AI Studio Output View:</span>
                     <span className="text-[11px] bg-teal-100/90 text-teal-800 px-2 py-0.5 rounded-full font-medium flex items-center gap-1 border border-teal-200/60 shadow-2xs">
-                      <Sparkles className="w-3 h-3 text-teal-600" />
-                      {isHi ? 'AI एन्हांस्ड' : 'AI Enhanced'}
-                    </span>
+                      <Sparkles className="w-3 h-3 text-teal-600" />AI Enhanced</span>
                   </div>
 
                   <div
@@ -646,9 +621,7 @@ export const AIProductStudioModal: React.FC<AIProductStudioModalProps> = ({
                     {isEnhancingImage && (
                       <div className="absolute inset-0 bg-slate-900/75 backdrop-blur-xs flex flex-col items-center justify-center text-white gap-2">
                         <RefreshCw className="w-8 h-8 text-teal-400 animate-spin" />
-                        <span className="text-xs font-medium">
-                          {isHi ? 'AI फोटो को स्टूडियो जैसा बना रहा है...' : 'AI enhancing studio lighting & background...'}
-                        </span>
+                        <span className="text-xs font-medium">AI enhancing studio lighting & background...</span>
                       </div>
                     )}
                   </div>
@@ -657,9 +630,7 @@ export const AIProductStudioModal: React.FC<AIProductStudioModalProps> = ({
                 {/* Right: Studio Background Presets & Upload Controls */}
                 <div className="space-y-4 flex flex-col justify-between">
                   <div>
-                    <label className="text-xs font-semibold text-slate-700 block mb-2">
-                      {isHi ? 'बैकग्राउंड शैली चुनें (Background Mode):' : 'Select AI Studio Backdrop:'}
-                    </label>
+                    <label className="text-xs font-semibold text-slate-700 block mb-2">Select AI Studio Backdrop:</label>
                     <div className="grid grid-cols-2 gap-2">
                       {[
                         {
@@ -700,8 +671,8 @@ export const AIProductStudioModal: React.FC<AIProductStudioModalProps> = ({
                               : 'border-slate-200/80 bg-white/85 backdrop-blur-xs hover:border-slate-300 text-slate-700 shadow-2xs'
                           }`}
                         >
-                          <div className="text-xs">{isHi ? bg.nameHi : bg.nameEn}</div>
-                          <div className="text-[10px] text-slate-500 mt-0.5">{isHi ? bg.descHi : bg.descEn}</div>
+                          <div className="text-xs">{false ? bg.nameHi : bg.nameEn}</div>
+                          <div className="text-[10px] text-slate-500 mt-0.5">{false ? bg.descHi : bg.descEn}</div>
                         </button>
                       ))}
                     </div>
@@ -711,13 +682,9 @@ export const AIProductStudioModal: React.FC<AIProductStudioModalProps> = ({
                   <div className="bg-teal-50/80 backdrop-blur-xs p-4 rounded-xl border border-teal-200/80 space-y-2 shadow-2xs">
                     <div className="flex items-center gap-2 text-xs font-semibold text-teal-900">
                       <Sparkles className="w-4 h-4 text-teal-600" />
-                      <span>{isHi ? 'AI ऑटो-क्रॉप और लाइटिंग फिक्स' : 'AI Auto-Centering & Lighting Correction'}</span>
+                      <span>AI Auto-Centering & Lighting Correction</span>
                     </div>
-                    <p className="text-[11px] text-teal-800/90 leading-relaxed">
-                      {isHi
-                        ? 'धुंधली रोशनी को स्वतः साफ़ किया जाता है ताकि उत्पाद ई-कॉमर्स और बड़े निर्यातकों को आकर्षित करे।'
-                        : 'Shadows removed, saturation balanced, and centered automatically for B2B export standards.'}
-                    </p>
+                    <p className="text-[11px] text-teal-800/90 leading-relaxed">Shadows removed, saturation balanced, and centered automatically for B2B export standards.</p>
 
                     <button
                       onClick={handleEnhanceImage}
@@ -725,7 +692,7 @@ export const AIProductStudioModal: React.FC<AIProductStudioModalProps> = ({
                       className="w-full flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium py-2.5 rounded-xl transition-colors cursor-pointer shadow-xs"
                     >
                       <RefreshCw className={`w-3.5 h-3.5 ${isEnhancingImage ? 'animate-spin' : ''}`} />
-                      <span>{isHi ? 'AI फिर से प्रोसेस करें' : 'Re-run AI Vision Enhancement'}</span>
+                      <span>Re-run AI Vision Enhancement</span>
                     </button>
                   </div>
                 </div>
@@ -741,22 +708,16 @@ export const AIProductStudioModal: React.FC<AIProductStudioModalProps> = ({
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                    <Mic className="w-5 h-5 text-teal-600" />
-                    {isHi ? 'चरण 2: अपनी आवाज़ में उत्पाद का विवरण दें' : 'Step 2: Describe Product by Voice'}
-                  </h3>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    {isHi
-                      ? 'माइक दबाएं और हिंदी या अपनी भाषा में बोलें। AI सामग्री, नाप और समय स्वयं निकाल लेगा!'
-                      : 'Speak naturally in Hindi or regional language. AI extracts materials, dimensions, and craft technique.'}
-                  </p>
+                    <Mic className="w-5 h-5 text-teal-600" />Step 2: Describe Product by Voice</h3>
+                  <p className="text-xs text-slate-500 mt-0.5">Speak naturally in Hindi or regional language. AI extracts materials, dimensions, and craft technique.</p>
                 </div>
                 <button
                   onClick={() =>
                     speakText(
-                      isHi
+                      false
                         ? 'माइक बटन दबाएं और बताएं कि यह क्या है, किस सामग्री से बना है और इसे बनाने में कितना समय लगता है।'
                         : 'Press the mic button and describe your craft.',
-                      isHi ? 'hi' : 'en'
+                      false ? 'hi' : 'en'
                     )
                   }
                   className="p-2 rounded-xl text-teal-700 bg-teal-50/80 hover:bg-teal-100/80 border border-teal-200/80 cursor-pointer shadow-2xs"
@@ -783,15 +744,15 @@ export const AIProductStudioModal: React.FC<AIProductStudioModalProps> = ({
                     <div>
                       <div className="text-sm font-bold text-teal-300">
                         {isRecording
-                          ? isHi
+                          ? false
                             ? 'सुन रहा हूँ... बोलिए (Recording Audio...)'
                             : 'Listening... Speak your craft details'
-                          : isHi
+                          : false
                           ? 'बोलने के लिए माइक दबाएं'
                           : 'Press Mic to Record Voice'}
                       </div>
                       <p className="text-xs text-slate-300 mt-0.5">
-                        {isHi ? 'उदाहरण: "यह 12 इंच की बाँस की टोकरी है..."' : 'e.g. "This is a 14 inch handwoven basket..."'}
+                        {false ? 'उदाहरण: "यह 12 इंच की बाँस की टोकरी है..."' : 'e.g. "This is a 14 inch handwoven basket..."'}
                       </p>
                     </div>
                   </div>
@@ -810,9 +771,7 @@ export const AIProductStudioModal: React.FC<AIProductStudioModalProps> = ({
 
                 {/* Live Transcript Box */}
                 <div>
-                  <label className="text-xs font-semibold text-slate-300 block mb-1.5">
-                    {isHi ? 'आवाज़ से प्राप्त टेक्स्ट (Speech Transcript):' : 'Spoken Voice Transcript:'}
-                  </label>
+                  <label className="text-xs font-semibold text-slate-300 block mb-1.5">Spoken Voice Transcript:</label>
                   <textarea
                     value={voiceTranscript}
                     onChange={e => setVoiceTranscript(e.target.value)}
@@ -824,7 +783,7 @@ export const AIProductStudioModal: React.FC<AIProductStudioModalProps> = ({
 
                 {/* Pre-recorded sample audio notes for quick testing */}
                 <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-800/80">
-                  <span className="text-[11px] text-slate-400">{isHi ? 'या नमूना आवाज़ चुनें:' : 'Or choose sample voice note:'}</span>
+                  <span className="text-[11px] text-slate-400">Or choose sample voice note:</span>
                   {SAMPLE_VOICE_PROMPTS.map((p, idx) => (
                     <button
                       key={idx}
@@ -850,10 +809,10 @@ export const AIProductStudioModal: React.FC<AIProductStudioModalProps> = ({
                   <Sparkles className={`w-4 h-4 ${isExtractingEntities ? 'animate-spin' : ''}`} />
                   <span>
                     {isExtractingEntities
-                      ? isHi
+                      ? false
                         ? 'AI जानकारी निकाल रहा है...'
                         : 'AI Extracting Details...'
-                      : isHi
+                      : false
                       ? 'AI से उत्पाद जानकारी निकालें (Extract Entities)'
                       : 'Extract Craft Entities via AI'}
                   </span>
@@ -865,9 +824,7 @@ export const AIProductStudioModal: React.FC<AIProductStudioModalProps> = ({
                 <div className="bg-teal-50/80 backdrop-blur-xs p-5 rounded-2xl border border-teal-200/80 space-y-3 shadow-sm shadow-teal-900/5">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-teal-950 flex items-center gap-1.5">
-                      <CheckCircle2 className="w-4 h-4 text-teal-600" />
-                      {isHi ? 'AI द्वारा निकाली गई विशिष्टताएँ:' : 'AI-Extracted Craft Specifications:'}
-                    </span>
+                      <CheckCircle2 className="w-4 h-4 text-teal-600" />AI-Extracted Craft Specifications:</span>
                     <span className="text-[11px] bg-teal-200/80 text-teal-900 font-semibold px-2.5 py-0.5 rounded-full border border-teal-300/60 shadow-2xs">
                       {extractedEntities.category}
                     </span>
@@ -875,11 +832,11 @@ export const AIProductStudioModal: React.FC<AIProductStudioModalProps> = ({
 
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                     <div className="bg-white/85 backdrop-blur-xs p-3 rounded-xl border border-teal-100/80 shadow-2xs">
-                      <span className="text-slate-500 text-[10px] block">{isHi ? 'उत्पाद नाम' : 'Product Name'}</span>
+                      <span className="text-slate-500 text-[10px] block">Product Name</span>
                       <span className="font-semibold text-slate-900 mt-0.5 block">{extractedEntities.productName}</span>
                     </div>
                     <div className="bg-white/85 backdrop-blur-xs p-3 rounded-xl border border-teal-100/80 shadow-2xs">
-                      <span className="text-slate-500 text-[10px] block">{isHi ? 'सामग्री (Materials)' : 'Materials'}</span>
+                      <span className="text-slate-500 text-[10px] block">Materials</span>
                       <span className="font-semibold text-slate-900 mt-0.5 block">
                         {Array.isArray(extractedEntities.materials)
                           ? extractedEntities.materials.join(', ')
@@ -887,11 +844,11 @@ export const AIProductStudioModal: React.FC<AIProductStudioModalProps> = ({
                       </span>
                     </div>
                     <div className="bg-white/85 backdrop-blur-xs p-3 rounded-xl border border-teal-100/80 shadow-2xs">
-                      <span className="text-slate-500 text-[10px] block">{isHi ? 'आकार / नाप (Dimensions)' : 'Dimensions'}</span>
+                      <span className="text-slate-500 text-[10px] block">Dimensions</span>
                       <span className="font-semibold text-slate-900 mt-0.5 block">{extractedEntities.dimensions}</span>
                     </div>
                     <div className="bg-white/85 backdrop-blur-xs p-3 rounded-xl border border-teal-100/80 shadow-2xs">
-                      <span className="text-slate-500 text-[10px] block">{isHi ? 'निर्माण समय (Prod. Time)' : 'Production Time'}</span>
+                      <span className="text-slate-500 text-[10px] block">Production Time</span>
                       <span className="font-semibold text-slate-900 mt-0.5 block">{extractedEntities.productionTime}</span>
                     </div>
                   </div>
@@ -908,22 +865,16 @@ export const AIProductStudioModal: React.FC<AIProductStudioModalProps> = ({
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                    <Languages className="w-5 h-5 text-teal-600" />
-                    {isHi ? 'चरण 3: द्विभाषी कैटलॉग निर्माण (Hindi + English)' : 'Step 3: Multilingual Auto-Catalog'}
-                  </h3>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    {isHi
-                      ? 'AI ने व्यावसायिक हिंदी और अंग्रेजी कैटलॉग, बुलेट पॉइंट्स और SEO टैग्स तैयार किए हैं।'
-                      : 'AI generated high-converting Hindi & English titles, bullet points, and SEO metadata.'}
-                  </p>
+                    <Languages className="w-5 h-5 text-teal-600" />Step 3: Multilingual Auto-Catalog</h3>
+                  <p className="text-xs text-slate-500 mt-0.5">AI generated high-converting Hindi & English titles, bullet points, and SEO metadata.</p>
                 </div>
                 <button
                   onClick={() =>
                     speakText(
-                      isHi
+                      false
                         ? 'यहाँ आपका द्विभाषी कैटलॉग तैयार है। आप इसे सुन भी सकते हैं।'
                         : 'Your professional bilingual catalog is ready.',
-                      isHi ? 'hi' : 'en'
+                      false ? 'hi' : 'en'
                     )
                   }
                   className="p-2 rounded-xl text-teal-700 bg-teal-50/80 hover:bg-teal-100/80 border border-teal-200/80 cursor-pointer shadow-2xs"
@@ -964,7 +915,7 @@ export const AIProductStudioModal: React.FC<AIProductStudioModalProps> = ({
                   className="flex items-center gap-1.5 text-xs text-teal-700 hover:text-teal-900 font-medium cursor-pointer"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${isGeneratingCatalog ? 'animate-spin' : ''}`} />
-                  <span>{isHi ? 'फिर से जनरेट करें' : 'Regenerate'}</span>
+                  <span>Regenerate</span>
                 </button>
               </div>
 
@@ -1076,9 +1027,7 @@ export const AIProductStudioModal: React.FC<AIProductStudioModalProps> = ({
 
                 {/* Auto SEO Tags */}
                 <div className="pt-3 border-t border-slate-200/70">
-                  <span className="text-[10px] uppercase font-bold text-slate-500 block mb-1.5">
-                    {isHi ? 'खोज और बाज़ार टैग्स (SEO & Market Tags)' : 'SEO & Marketplace Discovery Tags'}
-                  </span>
+                  <span className="text-[10px] uppercase font-bold text-slate-500 block mb-1.5">SEO & Marketplace Discovery Tags</span>
                   <div className="flex flex-wrap gap-1.5">
                     {(catalogData?.tags || ['Handmade In India', 'Vocal For Local', 'GI Certified', 'Artisan Cluster']).map(
                       (tag, i) => (
@@ -1104,22 +1053,16 @@ export const AIProductStudioModal: React.FC<AIProductStudioModalProps> = ({
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                    <DollarSign className="w-5 h-5 text-teal-600" />
-                    {isHi ? 'चरण 4: AI मूल्य निर्धारण सहायक' : 'Step 4: AI Dynamic Pricing Assistant'}
-                  </h3>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    {isHi
-                      ? 'सामग्री, मेहनत के घंटे और बाज़ार दरों के आधार पर निष्पक्ष और लाभदायक मूल्य सुझाव।'
-                      : 'Data-driven price recommendations factoring materials, artisan labor hours, and B2B benchmarks.'}
-                  </p>
+                    <DollarSign className="w-5 h-5 text-teal-600" />Step 4: AI Dynamic Pricing Assistant</h3>
+                  <p className="text-xs text-slate-500 mt-0.5">Data-driven price recommendations factoring materials, artisan labor hours, and B2B benchmarks.</p>
                 </div>
                 <button
                   onClick={() =>
                     speakText(
-                      isHi
+                      false
                         ? 'AI ने आपके कच्चे माल और मेहनत के घंटों के आधार पर उचित मूल्य सुझाया है।'
                         : 'AI has calculated a fair market selling price.',
-                      isHi ? 'hi' : 'en'
+                      false ? 'hi' : 'en'
                     )
                   }
                   className="p-2 rounded-xl text-teal-700 bg-teal-50/80 hover:bg-teal-100/80 border border-teal-200/80 cursor-pointer shadow-2xs"
@@ -1133,19 +1076,15 @@ export const AIProductStudioModal: React.FC<AIProductStudioModalProps> = ({
               <div className="bg-slate-900/95 backdrop-blur-md text-white p-6 rounded-3xl shadow-xl shadow-slate-950/20 border border-slate-800/80">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
-                    <span className="text-xs uppercase tracking-wider text-teal-300 font-semibold">
-                      {isHi ? 'AI अनुशंसित विक्रय मूल्य (Suggested Price)' : 'AI Recommended Selling Price'}
-                    </span>
+                    <span className="text-xs uppercase tracking-wider text-teal-300 font-semibold">AI Recommended Selling Price</span>
                     <div className="flex items-baseline gap-2 mt-1">
                       <span className="text-3xl sm:text-4xl font-extrabold text-white">
                         ₹{pricingData?.suggestedPrice || customPrice}
                       </span>
-                      <span className="text-xs text-slate-300">
-                        {isHi ? 'प्रति इकाई (per unit)' : 'per unit'}
-                      </span>
+                      <span className="text-xs text-slate-300">per unit</span>
                     </div>
                     <div className="text-xs text-teal-200 mt-1 flex items-center gap-2">
-                      <span>{isHi ? 'अनुशंसित सीमा:' : 'Recommended Range:'}</span>
+                      <span>Recommended Range:</span>
                       <span className="font-bold">
                         ₹{pricingData?.recommendedRange.min || Math.round(customPrice * 0.9)} – ₹
                         {pricingData?.recommendedRange.max || Math.round(customPrice * 1.18)}
@@ -1154,11 +1093,9 @@ export const AIProductStudioModal: React.FC<AIProductStudioModalProps> = ({
                   </div>
 
                   <div className="bg-slate-800/80 backdrop-blur-xs p-4 rounded-2xl border border-slate-700/80 sm:max-w-xs shadow-xs">
-                    <span className="text-[10px] uppercase font-bold text-teal-300 block mb-1">
-                      {isHi ? 'AI मूल्य निर्धारण का आधार' : 'AI Price Rationale'}
-                    </span>
+                    <span className="text-[10px] uppercase font-bold text-teal-300 block mb-1">AI Price Rationale</span>
                     <p className="text-xs text-slate-200 leading-relaxed">
-                      {isHi
+                      {false
                         ? pricingData?.explanationHindi ||
                           'कच्चे माल की लागत, उचित मजदूरी और शिल्प कला के आधार पर तय किया गया।'
                         : pricingData?.explanation ||
@@ -1171,25 +1108,21 @@ export const AIProductStudioModal: React.FC<AIProductStudioModalProps> = ({
               {/* Cost Inputs & Sliders */}
               <div className="bg-slate-50/80 backdrop-blur-xs p-5 rounded-3xl border border-slate-200/70 space-y-4 shadow-sm shadow-slate-200/50">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-slate-900">
-                    {isHi ? 'लागत घटक समायोजित करें (Adjust Cost Factors):' : 'Adjust Cost & Labor Breakdown:'}
-                  </span>
+                  <span className="text-xs font-bold text-slate-900">Adjust Cost & Labor Breakdown:</span>
                   <button
                     onClick={handleCalculatePricing}
                     disabled={isCalculatingPricing}
                     className="flex items-center gap-1 text-xs text-teal-700 hover:text-teal-900 font-semibold cursor-pointer"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${isCalculatingPricing ? 'animate-spin' : ''}`} />
-                    <span>{isHi ? 'कीमत अपडेट करें' : 'Recalculate'}</span>
+                    <span>Recalculate</span>
                   </button>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   {/* Raw Material Cost */}
                   <div className="bg-white/85 backdrop-blur-xs p-4 rounded-2xl border border-slate-200/70 space-y-1 shadow-2xs">
-                    <label className="text-[11px] font-semibold text-slate-600 block">
-                      {isHi ? 'कच्चा माल लागत (₹ Material)' : 'Raw Material Cost (₹)'}
-                    </label>
+                    <label className="text-[11px] font-semibold text-slate-600 block">Raw Material Cost (₹)</label>
                     <div className="flex items-center gap-2">
                       <span className="text-slate-500 font-semibold">₹</span>
                       <input
@@ -1203,9 +1136,7 @@ export const AIProductStudioModal: React.FC<AIProductStudioModalProps> = ({
 
                   {/* Labor Hours */}
                   <div className="bg-white/85 backdrop-blur-xs p-4 rounded-2xl border border-slate-200/70 space-y-1 shadow-2xs">
-                    <label className="text-[11px] font-semibold text-slate-600 block">
-                      {isHi ? 'कारीगर मेहनत (घंटे / Hours)' : 'Artisan Labor (Hours)'}
-                    </label>
+                    <label className="text-[11px] font-semibold text-slate-600 block">Artisan Labor (Hours)</label>
                     <input
                       type="number"
                       value={laborHours}
@@ -1216,9 +1147,7 @@ export const AIProductStudioModal: React.FC<AIProductStudioModalProps> = ({
 
                   {/* Custom Selling Price */}
                   <div className="bg-white/85 backdrop-blur-xs p-4 rounded-2xl border border-teal-300 ring-2 ring-teal-600/30 space-y-1 shadow-2xs">
-                    <label className="text-[11px] font-bold text-teal-900 block">
-                      {isHi ? 'आपका अंतिम मूल्य (Your Price ₹)' : 'Final Listing Price (₹)'}
-                    </label>
+                    <label className="text-[11px] font-bold text-teal-900 block">Final Listing Price (₹)</label>
                     <div className="flex items-center gap-2">
                       <span className="text-teal-700 font-bold">₹</span>
                       <input
@@ -1242,22 +1171,16 @@ export const AIProductStudioModal: React.FC<AIProductStudioModalProps> = ({
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                    <Package className="w-5 h-5 text-teal-600" />
-                    {isHi ? 'चरण 5: स्टॉक प्रबंधन व बाज़ार में प्रकाशन' : 'Step 5: Inventory & Live Publishing'}
-                  </h3>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    {isHi
-                      ? 'उपलब्ध संख्या और थोक छूट सेट करें, फिर सीधे राष्ट्रीय बाज़ार में प्रकाशित करें।'
-                      : 'Set available inventory quantities, bulk order minimums, and launch your listing.'}
-                  </p>
+                    <Package className="w-5 h-5 text-teal-600" />Step 5: Inventory & Live Publishing</h3>
+                  <p className="text-xs text-slate-500 mt-0.5">Set available inventory quantities, bulk order minimums, and launch your listing.</p>
                 </div>
                 <button
                   onClick={() =>
                     speakText(
-                      isHi
+                      false
                         ? 'अपनी उपलब्ध मात्रा दर्ज करें और प्रकाशित करें बटन दबाएं।'
                         : 'Review inventory and click publish.',
-                      isHi ? 'hi' : 'en'
+                      false ? 'hi' : 'en'
                     )
                   }
                   className="p-2 rounded-xl text-teal-700 bg-teal-50/80 hover:bg-teal-100/80 border border-teal-200/80 cursor-pointer shadow-2xs"
@@ -1279,12 +1202,12 @@ export const AIProductStudioModal: React.FC<AIProductStudioModalProps> = ({
                     {extractedEntities?.category || 'Handicrafts'}
                   </span>
                   <h4 className="text-sm font-bold text-slate-900">
-                    {isHi
+                    {false
                       ? catalogData?.hindiTitle || extractedEntities?.productHindiName
                       : catalogData?.englishTitle || extractedEntities?.productName}
                   </h4>
                   <p className="text-xs text-slate-600 line-clamp-2">
-                    {isHi ? catalogData?.hindiShortDescription : catalogData?.englishShortDescription}
+                    {false ? catalogData?.hindiShortDescription : catalogData?.englishShortDescription}
                   </p>
                   <div className="text-sm font-extrabold text-teal-700 pt-1">
                     ₹{customPrice} <span className="text-[11px] font-normal text-slate-500">/ unit</span>
@@ -1295,39 +1218,29 @@ export const AIProductStudioModal: React.FC<AIProductStudioModalProps> = ({
               {/* Inventory Settings Form */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="bg-white/85 backdrop-blur-xs p-5 rounded-2xl border border-slate-200/70 space-y-1.5 shadow-sm shadow-slate-200/40">
-                  <label className="text-xs font-semibold text-slate-700 block">
-                    {isHi ? 'उपलब्ध स्टॉक मात्रा (Available Quantity):' : 'Available Inventory Stock:'}
-                  </label>
+                  <label className="text-xs font-semibold text-slate-700 block">Available Inventory Stock:</label>
                   <input
                     type="number"
                     value={quantity}
                     onChange={e => setQuantity(e.target.value === '' ? '' : Number(e.target.value))}
                     className="w-full bg-slate-50/90 border border-slate-300/80 rounded-xl p-2.5 text-xs font-bold text-slate-800"
                   />
-                  <span className="text-[10px] text-slate-500 block">
-                    {isHi ? 'वर्तमान में बिक्री हेतु तैयार इकाइयां' : 'Units currently ready for dispatch'}
-                  </span>
+                  <span className="text-[10px] text-slate-500 block">Units currently ready for dispatch</span>
                 </div>
 
                 <div className="bg-white/85 backdrop-blur-xs p-5 rounded-2xl border border-slate-200/70 space-y-1.5 shadow-sm shadow-slate-200/40">
-                  <label className="text-xs font-semibold text-slate-700 block">
-                    {isHi ? 'कम स्टॉक चेतावनी सीमा (Low Stock Alert):' : 'Low Stock Alert Threshold:'}
-                  </label>
+                  <label className="text-xs font-semibold text-slate-700 block">Low Stock Alert Threshold:</label>
                   <input
                     type="number"
                     value={lowStockThreshold}
                     onChange={e => setLowStockThreshold(e.target.value === '' ? '' : Number(e.target.value))}
                     className="w-full bg-slate-50/90 border border-slate-300/80 rounded-xl p-2.5 text-xs font-bold text-slate-800"
                   />
-                  <span className="text-[10px] text-slate-500 block">
-                    {isHi ? 'इस स्तर पर SMS/अलर्ट भेजा जाएगा' : 'Threshold to trigger reorder notification'}
-                  </span>
+                  <span className="text-[10px] text-slate-500 block">Threshold to trigger reorder notification</span>
                 </div>
 
                 <div className="bg-white/85 backdrop-blur-xs p-5 rounded-2xl border border-slate-200/70 space-y-1.5 shadow-sm shadow-slate-200/40">
-                  <label className="text-xs font-semibold text-slate-700 block">
-                    {isHi ? 'न्यूनतम थोक ऑर्डर संख्या (Min. B2B Bulk Units):' : 'Min Bulk Order Quantity (B2B):'}
-                  </label>
+                  <label className="text-xs font-semibold text-slate-700 block">Min Bulk Order Quantity (B2B):</label>
                   <input
                     type="number"
                     value={minBulkOrderQuantity}
@@ -1337,9 +1250,7 @@ export const AIProductStudioModal: React.FC<AIProductStudioModalProps> = ({
                 </div>
 
                 <div className="bg-white/85 backdrop-blur-xs p-5 rounded-2xl border border-slate-200/70 space-y-1.5 shadow-sm shadow-slate-200/40">
-                  <label className="text-xs font-semibold text-slate-700 block">
-                    {isHi ? 'थोक छूट प्रतिशत (Bulk Discount %):' : 'Wholesale Bulk Discount (%):'}
-                  </label>
+                  <label className="text-xs font-semibold text-slate-700 block">Wholesale Bulk Discount (%):</label>
                   <input
                     type="number"
                     value={bulkDiscountPercentage}
@@ -1365,7 +1276,7 @@ export const AIProductStudioModal: React.FC<AIProductStudioModalProps> = ({
             className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-200/60 transition-colors cursor-pointer"
           >
             <ChevronLeft className="w-4 h-4" />
-            <span>{currentStep === 1 ? (isHi ? 'रद्द करें' : 'Cancel') : isHi ? 'पिछला' : 'Back'}</span>
+            <span>{currentStep === 1 ? (false ? 'रद्द करें' : 'Cancel') : false ? 'पिछला' : 'Back'}</span>
           </button>
 
           <div className="flex items-center gap-2">
@@ -1374,7 +1285,7 @@ export const AIProductStudioModal: React.FC<AIProductStudioModalProps> = ({
                 onClick={() => handleGoToStep((currentStep + 1) as any)}
                 className="flex items-center gap-1.5 bg-teal-600 hover:bg-teal-700 text-white px-5 py-2.5 rounded-xl text-xs font-semibold shadow-sm shadow-teal-700/20 transition-all cursor-pointer"
               >
-                <span>{isHi ? 'आगे बढ़ें' : 'Next Step'}</span>
+                <span>Next Step</span>
                 <ChevronRight className="w-4 h-4" />
               </button>
             ) : (
@@ -1386,10 +1297,10 @@ export const AIProductStudioModal: React.FC<AIProductStudioModalProps> = ({
                 <Sparkles className="w-4 h-4 text-teal-200" />
                 <span>
                   {isPublishing
-                    ? isHi
+                    ? false
                       ? 'बाज़ार में प्रकाशित हो रहा है...'
                       : 'Publishing to Marketplace...'
-                    : isHi
+                    : false
                     ? '✨ बाज़ार में लाइव प्रकाशित करें'
                     : '✨ Publish Live to B2B Marketplace'}
                 </span>
