@@ -40,7 +40,7 @@ interface AIProductStudioModalProps {
   artisanId: string;
   artisanName: string;
   artisanLocation: string;
-  }
+}
 
 export const AIProductStudioModal: React.FC<AIProductStudioModalProps> = ({
   isOpen,
@@ -48,7 +48,7 @@ export const AIProductStudioModal: React.FC<AIProductStudioModalProps> = ({
   onProductCreated,
   artisanId,
   artisanName,
-  artisanLocation}) => {
+  artisanLocation }) => {
   if (!isOpen) return null;
   const isHi = false;
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4 | 5>(1);
@@ -293,7 +293,7 @@ export const AIProductStudioModal: React.FC<AIProductStudioModalProps> = ({
           // Fetch signature from backend
           const sigRes = await fetch(`${API_BASE_URL}/api/cloudinary-signature`);
           const sigData = await sigRes.json();
-          
+
           if (!sigData.signature) throw new Error('Failed to get upload signature');
 
           const formData = new FormData();
@@ -345,31 +345,31 @@ export const AIProductStudioModal: React.FC<AIProductStudioModalProps> = ({
         suggestedPrice: pricingData?.suggestedPrice || customPrice,
         suggestedPriceRange: pricingData?.recommendedRange
           ? {
-              min: pricingData.recommendedRange.min,
-              max: pricingData.recommendedRange.max,
-              confidence: pricingData.confidence || 'High',
-              rationale: pricingData.explanation || 'Market and labor benchmark pricing.',
-              costBreakdown: {
-                rawMaterialCost,
-                laborHours,
-                laborHourlyRate: laborRate,
-                craftPremium: Math.round(customPrice * 0.2),
-                platformBenchmark: customPrice + 100
-              }
+            min: pricingData.recommendedRange.min,
+            max: pricingData.recommendedRange.max,
+            confidence: pricingData.confidence || 'High',
+            rationale: pricingData.explanation || 'Market and labor benchmark pricing.',
+            costBreakdown: {
+              rawMaterialCost,
+              laborHours,
+              laborHourlyRate: laborRate,
+              craftPremium: Math.round(customPrice * 0.2),
+              platformBenchmark: customPrice + 100
             }
+          }
           : {
-              min: Math.round(customPrice * 0.9),
-              max: Math.round(customPrice * 1.15),
-              confidence: 'High',
-              rationale: 'Cost-plus fair artisan labor formulation.',
-              costBreakdown: {
-                rawMaterialCost,
-                laborHours,
-                laborHourlyRate: laborRate,
-                craftPremium: 150,
-                platformBenchmark: customPrice + 50
-              }
-            },
+            min: Math.round(customPrice * 0.9),
+            max: Math.round(customPrice * 1.15),
+            confidence: 'High',
+            rationale: 'Cost-plus fair artisan labor formulation.',
+            costBreakdown: {
+              rawMaterialCost,
+              laborHours,
+              laborHourlyRate: laborRate,
+              craftPremium: 150,
+              platformBenchmark: customPrice + 50
+            }
+          },
         quantity,
         reservedQuantity: 0,
         soldQuantity: 0,
@@ -465,13 +465,12 @@ export const AIProductStudioModal: React.FC<AIProductStudioModalProps> = ({
                 <button
                   key={s.num}
                   onClick={() => handleGoToStep(s.num as any)}
-                  className={`flex flex-col items-center p-2 rounded-xl text-center transition-all cursor-pointer ${
-                    isActive
+                  className={`flex flex-col items-center p-2 rounded-xl text-center transition-all cursor-pointer ${isActive
                       ? 'bg-teal-600 text-white font-semibold shadow-xs'
                       : isDone
-                      ? 'bg-teal-50/90 text-teal-900 font-medium hover:bg-teal-100/90 border border-teal-200/80 shadow-2xs'
-                      : 'text-slate-500 hover:bg-slate-200/50'
-                  }`}
+                        ? 'bg-teal-50/90 text-teal-900 font-medium hover:bg-teal-100/90 border border-teal-200/80 shadow-2xs'
+                        : 'text-slate-500 hover:bg-slate-200/50'
+                    }`}
                 >
                   <div className="flex items-center justify-center w-5 h-5 rounded-full text-[11px] mb-1 font-bold">
                     {isDone ? <CheckCircle2 className="w-4 h-4 text-teal-600" /> : s.num}
@@ -573,11 +572,10 @@ export const AIProductStudioModal: React.FC<AIProductStudioModalProps> = ({
                           setVoiceTranscript(SAMPLE_VOICE_PROMPTS[preset.promptIdx].transcript);
                         }
                       }}
-                      className={`relative rounded-xl overflow-hidden border-2 transition-all p-0.5 cursor-pointer text-left bg-white/85 backdrop-blur-xs shadow-xs ${
-                        selectedImage === preset.img
+                      className={`relative rounded-xl overflow-hidden border-2 transition-all p-0.5 cursor-pointer text-left bg-white/85 backdrop-blur-xs shadow-xs ${selectedImage === preset.img
                           ? 'border-teal-600 ring-2 ring-teal-600/30'
                           : 'border-slate-200/70 hover:border-slate-400'
-                      }`}
+                        }`}
                     >
                       <img
                         src={preset.img}
@@ -603,15 +601,14 @@ export const AIProductStudioModal: React.FC<AIProductStudioModalProps> = ({
                   </div>
 
                   <div
-                    className={`relative w-full h-64 sm:h-72 rounded-2xl overflow-hidden border flex items-center justify-center transition-all ${
-                      backgroundStyle === 'studio_white'
+                    className={`relative w-full h-64 sm:h-72 rounded-2xl overflow-hidden border flex items-center justify-center transition-all ${backgroundStyle === 'studio_white'
                         ? 'bg-white shadow-inner border-slate-200'
                         : backgroundStyle === 'warm_ambient'
-                        ? 'bg-gradient-to-br from-slate-100 to-teal-50/60 border-teal-100'
-                        : backgroundStyle === 'minimal_lifestyle'
-                        ? 'bg-gradient-to-tr from-slate-200 via-slate-100 to-teal-50 border-slate-200'
-                        : 'bg-slate-200 border-slate-300'
-                    }`}
+                          ? 'bg-gradient-to-br from-slate-100 to-teal-50/60 border-teal-100'
+                          : backgroundStyle === 'minimal_lifestyle'
+                            ? 'bg-gradient-to-tr from-slate-200 via-slate-100 to-teal-50 border-slate-200'
+                            : 'bg-slate-200 border-slate-300'
+                      }`}
                   >
                     <img
                       src={selectedImage}
@@ -666,11 +663,10 @@ export const AIProductStudioModal: React.FC<AIProductStudioModalProps> = ({
                         <button
                           key={bg.id}
                           onClick={() => setBackgroundStyle(bg.id as BackgroundStyle)}
-                          className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
-                            backgroundStyle === bg.id
+                          className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${backgroundStyle === bg.id
                               ? 'border-teal-600 bg-teal-50/90 backdrop-blur-xs text-teal-900 font-semibold ring-1 ring-teal-600/40 shadow-xs'
                               : 'border-slate-200/80 bg-white/85 backdrop-blur-xs hover:border-slate-300 text-slate-700 shadow-2xs'
-                          }`}
+                            }`}
                         >
                           <div className="text-xs">{false ? bg.nameHi : bg.nameEn}</div>
                           <div className="text-[10px] text-slate-500 mt-0.5">{false ? bg.descHi : bg.descEn}</div>
@@ -734,11 +730,10 @@ export const AIProductStudioModal: React.FC<AIProductStudioModalProps> = ({
                   <div className="flex items-center gap-4">
                     <button
                       onClick={toggleRecording}
-                      className={`w-16 h-16 rounded-2xl flex items-center justify-center shadow-lg transition-all cursor-pointer ${
-                        isRecording
+                      className={`w-16 h-16 rounded-2xl flex items-center justify-center shadow-lg transition-all cursor-pointer ${isRecording
                           ? 'bg-rose-500 text-white animate-bounce ring-4 ring-rose-400/40'
                           : 'bg-teal-600 hover:bg-teal-500 text-white ring-4 ring-teal-500/30'
-                      }`}
+                        }`}
                     >
                       {isRecording ? <MicOff className="w-7 h-7" /> : <Mic className="w-7 h-7" />}
                     </button>
@@ -749,8 +744,8 @@ export const AIProductStudioModal: React.FC<AIProductStudioModalProps> = ({
                             ? 'सुन रहा हूँ... बोलिए (Recording Audio...)'
                             : 'Listening... Speak your craft details'
                           : false
-                          ? 'बोलने के लिए माइक दबाएं'
-                          : 'Press Mic to Record Voice'}
+                            ? 'बोलने के लिए माइक दबाएं'
+                            : 'Press Mic to Record Voice'}
                       </div>
                       <p className="text-xs text-slate-300 mt-0.5">
                         {false ? 'उदाहरण: "यह 12 इंच की बाँस की टोकरी है..."' : 'e.g. "This is a 14 inch handwoven basket..."'}
@@ -814,8 +809,8 @@ export const AIProductStudioModal: React.FC<AIProductStudioModalProps> = ({
                         ? 'AI जानकारी निकाल रहा है...'
                         : 'AI Extracting Details...'
                       : false
-                      ? 'AI से उत्पाद जानकारी निकालें (Extract Entities)'
-                      : 'Extract Craft Entities via AI'}
+                        ? 'AI से उत्पाद जानकारी निकालें (Extract Entities)'
+                        : 'Extract Craft Entities via AI'}
                   </span>
                 </button>
               </div>
@@ -890,21 +885,19 @@ export const AIProductStudioModal: React.FC<AIProductStudioModalProps> = ({
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => setCatalogLanguageTab('hi')}
-                    className={`px-4 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                      catalogLanguageTab === 'hi'
+                    className={`px-4 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${catalogLanguageTab === 'hi'
                         ? 'bg-teal-600 text-white shadow-xs'
                         : 'bg-slate-100/90 text-slate-600 hover:bg-slate-200/80'
-                    }`}
+                      }`}
                   >
                     🇮🇳 हिन्दी कैटलॉग (Hindi)
                   </button>
                   <button
                     onClick={() => setCatalogLanguageTab('en')}
-                    className={`px-4 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                      catalogLanguageTab === 'en'
+                    className={`px-4 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${catalogLanguageTab === 'en'
                         ? 'bg-teal-600 text-white shadow-xs'
                         : 'bg-slate-100/90 text-slate-600 hover:bg-slate-200/80'
-                    }`}
+                      }`}
                   >
                     🌐 Global English Catalog
                   </button>
@@ -1098,9 +1091,9 @@ export const AIProductStudioModal: React.FC<AIProductStudioModalProps> = ({
                     <p className="text-xs text-slate-200 leading-relaxed">
                       {false
                         ? pricingData?.explanationHindi ||
-                          'कच्चे माल की लागत, उचित मजदूरी और शिल्प कला के आधार पर तय किया गया।'
+                        'कच्चे माल की लागत, उचित मजदूरी और शिल्प कला के आधार पर तय किया गया।'
                         : pricingData?.explanation ||
-                          'Derived from material cost, fair artisan hourly rate, and market comparison benchmarks.'}
+                        'Derived from material cost, fair artisan hourly rate, and market comparison benchmarks.'}
                     </p>
                   </div>
                 </div>
@@ -1302,8 +1295,8 @@ export const AIProductStudioModal: React.FC<AIProductStudioModalProps> = ({
                       ? 'बाज़ार में प्रकाशित हो रहा है...'
                       : 'Publishing to Marketplace...'
                     : false
-                    ? '✨ बाज़ार में लाइव प्रकाशित करें'
-                    : '✨ Publish Live to B2B Marketplace'}
+                      ? '✨ बाज़ार में लाइव प्रकाशित करें'
+                      : '✨ Publish Live to B2B Marketplace'}
                 </span>
               </button>
             )}

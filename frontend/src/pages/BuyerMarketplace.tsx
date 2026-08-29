@@ -139,7 +139,7 @@ export const BuyerMarketplace: React.FC<BuyerMarketplaceProps> = ({
         baseConversations.forEach(c => groupedConvs.set(c.id, c));
 
         buyerInquiries.forEach(i => {
-          const convId = `conv-${i.artisanId || 'artisan_unk'}`;
+          const convId = `conv-${buyer.id}-${i.artisanId || 'artisan_unk'}`;
           let conv = groupedConvs.get(convId);
           
           const msgTimestamp = i.createdAt || new Date().toISOString();

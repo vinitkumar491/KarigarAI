@@ -213,7 +213,7 @@ export const ArtisanDashboard: React.FC<ArtisanDashboardProps> = ({
         baseConversations.forEach(c => groupedConvs.set(c.id, c));
 
         rawInquiries.forEach(i => {
-          const convId = `conv-${i.buyerId || 'buyer_unk'}`;
+          const convId = `conv-${i.buyerId || 'buyer_unk'}-${artisan.id}`;
           let conv = groupedConvs.get(convId);
           
           const msgTimestamp = i.createdAt || new Date().toISOString();
