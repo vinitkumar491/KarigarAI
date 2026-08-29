@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { ArtisanProfile, BuyerProfile, UserRole } from '../types';
 import { speakText } from '../utils/speech';
+import { API_BASE_URL } from '../config';
 
 interface AuthPageProps {
     onLanguageToggle: () => void;
@@ -85,7 +86,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
     }
 
     try {
-      const res = await fetch('/api/auth/login', {
+      const res = await fetch(`${API_BASE_URL}/api/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: loginIdentifier, password: loginPassword, role: loginRole })
@@ -115,7 +116,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
     setLoginError(null);
 
     try {
-      const res = await fetch('/api/auth/register-artisan', {
+      const res = await fetch(`${API_BASE_URL}/api/auth/register-artisan`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(artisanForm)
@@ -145,7 +146,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({
     setLoginError(null);
 
     try {
-      const res = await fetch('/api/auth/register-buyer', {
+      const res = await fetch(`${API_BASE_URL}/api/auth/register-buyer`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(buyerForm)

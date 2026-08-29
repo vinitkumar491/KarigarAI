@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Camera, Upload, X, RefreshCw, Download, Sparkles } from 'lucide-react';
+import { API_BASE_URL } from '../config';
 
 interface AIPhotoEnhancerModalProps {
   isOpen: boolean;
@@ -30,7 +31,7 @@ export const AIPhotoEnhancerModal: React.FC<AIPhotoEnhancerModalProps> = ({ isOp
     
     setIsEnhancing(true);
     try {
-      const res = await fetch('/api/ai/enhance-image', {
+      const res = await fetch(`${API_BASE_URL}/api/ai/enhance-image`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Upload, X, Loader2, Image as ImageIcon } from 'lucide-react';
+import { API_BASE_URL } from '../config';
 
 interface ImageUploadProps {
   currentImageUrl?: string;
@@ -19,7 +20,7 @@ export const ImageUpload: React.FC<ImageUploadProps> = ({ currentImageUrl, onIma
 
     try {
       // Fetch signature from backend
-      const sigRes = await fetch('http://localhost:3000/api/cloudinary-signature');
+      const sigRes = await fetch(`${API_BASE_URL}/api/cloudinary-signature`);
       const sigData = await sigRes.json();
       
       if (!sigData.signature) throw new Error('Failed to get upload signature');

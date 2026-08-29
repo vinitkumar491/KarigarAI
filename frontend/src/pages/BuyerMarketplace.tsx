@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../config';
 import React, { useState, useEffect, useRef } from 'react';
 import { io, Socket } from 'socket.io-client';
 import { Product, Inquiry, Order, BuyerProfile, ChatMessage, ChatConversation } from '../types';
@@ -87,7 +88,7 @@ export const BuyerMarketplace: React.FC<BuyerMarketplaceProps> = ({
 
   useEffect(() => {
     // Initialize socket connection
-    socketRef.current = io('http://localhost:3000');
+    socketRef.current = io(API_BASE_URL);
     socketRef.current.emit('join', buyer.id);
 
     socketRef.current.on('chat_message', (msg: ChatMessage) => {
@@ -123,7 +124,7 @@ export const BuyerMarketplace: React.FC<BuyerMarketplaceProps> = ({
 
     const fetchMessages = async () => {
       try {
-        const response = await fetch(`http://localhost:3000/api/messages?userId=${buyer.id}`);
+        const response = await fetch(`${API_BASE_URL}/api/messages?userId=${buyer.id}`);
         const data = await response.json();
         
         let dbMessages: ChatMessage[] = [];

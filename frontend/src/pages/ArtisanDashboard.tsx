@@ -45,6 +45,7 @@ import {
   Filter
 } from 'lucide-react';
 import { speakText } from '../utils/speech';
+import { API_BASE_URL } from '../config';
 
 interface ArtisanDashboardProps {
   artisan: ArtisanProfile;
@@ -94,7 +95,7 @@ export const ArtisanDashboard: React.FC<ArtisanDashboardProps> = ({
     setCalcIsCalculating(true);
     setCalcShippingError('');
     try {
-      const response = await fetch('http://localhost:3000/api/shipping/calculate', {
+      const response = await fetch(`${API_BASE_URL}/api/shipping/calculate`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -149,7 +150,7 @@ export const ArtisanDashboard: React.FC<ArtisanDashboardProps> = ({
 
   useEffect(() => {
     // Initialize socket connection
-    socketRef.current = io('http://localhost:3000');
+    socketRef.current = io(API_BASE_URL);
     socketRef.current.emit('join', artisan.id);
 
     socketRef.current.on('chat_message', (msg: ChatMessage) => {
@@ -197,7 +198,7 @@ export const ArtisanDashboard: React.FC<ArtisanDashboardProps> = ({
 
     const fetchMessages = async () => {
       try {
-        const response = await fetch(`http://localhost:3000/api/messages?userId=${artisan.id}`);
+        const response = await fetch(`${API_BASE_URL}/api/messages?userId=${artisan.id}`);
         const data = await response.json();
         
         let dbMessages: ChatMessage[] = [];

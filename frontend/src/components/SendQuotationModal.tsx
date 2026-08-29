@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { X, Send, DollarSign, Truck, Loader2 } from 'lucide-react';
 import { Inquiry } from '../types';
+import { API_BASE_URL } from '../config';
 
 interface SendQuotationModalProps {
   isOpen: boolean;
@@ -33,7 +34,7 @@ export const SendQuotationModal: React.FC<SendQuotationModalProps> = ({ isOpen, 
     setIsCalculating(true);
     setShippingError('');
     try {
-      const response = await fetch('http://localhost:3000/api/shipping/calculate', {
+      const response = await fetch(`${API_BASE_URL}/api/shipping/calculate`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

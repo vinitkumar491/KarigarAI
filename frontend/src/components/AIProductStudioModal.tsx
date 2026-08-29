@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../config';
 import React, { useState, useRef, useEffect } from 'react';
 import {
   Product,
@@ -161,7 +162,7 @@ export const AIProductStudioModal: React.FC<AIProductStudioModalProps> = ({
   const handleEnhanceImage = async () => {
     setIsEnhancingImage(true);
     try {
-      const res = await fetch('/api/ai/enhance-image', {
+      const res = await fetch(`${API_BASE_URL}/api/ai/enhance-image`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -188,7 +189,7 @@ export const AIProductStudioModal: React.FC<AIProductStudioModalProps> = ({
   const handleExtractEntities = async () => {
     setIsExtractingEntities(true);
     try {
-      const res = await fetch('/api/ai/transcribe-and-extract', {
+      const res = await fetch(`${API_BASE_URL}/api/ai/transcribe-and-extract`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -213,7 +214,7 @@ export const AIProductStudioModal: React.FC<AIProductStudioModalProps> = ({
   const handleGenerateCatalog = async () => {
     setIsGeneratingCatalog(true);
     try {
-      const res = await fetch('/api/ai/generate-catalog', {
+      const res = await fetch(`${API_BASE_URL}/api/ai/generate-catalog`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -240,7 +241,7 @@ export const AIProductStudioModal: React.FC<AIProductStudioModalProps> = ({
   const handleCalculatePricing = async () => {
     setIsCalculatingPricing(true);
     try {
-      const res = await fetch('/api/ai/suggest-price', {
+      const res = await fetch(`${API_BASE_URL}/api/ai/suggest-price`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -290,7 +291,7 @@ export const AIProductStudioModal: React.FC<AIProductStudioModalProps> = ({
       if (selectedImage.startsWith('data:image')) {
         try {
           // Fetch signature from backend
-          const sigRes = await fetch('http://localhost:3000/api/cloudinary-signature');
+          const sigRes = await fetch(`${API_BASE_URL}/api/cloudinary-signature`);
           const sigData = await sigRes.json();
           
           if (!sigData.signature) throw new Error('Failed to get upload signature');
@@ -380,7 +381,7 @@ export const AIProductStudioModal: React.FC<AIProductStudioModalProps> = ({
         seoKeywords: catalogData?.seoKeywords || ['indian handicraft', 'buy artisan bulk']
       };
 
-      const res = await fetch('/api/products', {
+      const res = await fetch(`${API_BASE_URL}/api/products`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(newProductPayload)

@@ -13,8 +13,9 @@ import { speakText } from './utils/speech';
 import { ShieldCheck, Award, HeartHandshake, PhoneCall } from 'lucide-react';
 import { io } from 'socket.io-client';
 import { Routes, Route, useNavigate, useLocation, Navigate } from 'react-router-dom';
+import { API_BASE_URL } from './config';
 
-const socket = io('http://localhost:3000');
+const socket = io(API_BASE_URL);
 
 export default function App() {
   const navigate = useNavigate();
@@ -73,12 +74,12 @@ export default function App() {
     const fetchData = async () => {
       try {
         const [prodRes, inqRes, ordRes, metRes, artRes, buyRes] = await Promise.all([
-          fetch('/api/products').catch(() => null),
-          fetch('/api/inquiries').catch(() => null),
-          fetch('/api/orders').catch(() => null),
-          fetch('/api/admin/metrics').catch(() => null),
-          fetch('/api/profiles/artisans').catch(() => null),
-          fetch('/api/profiles/buyers').catch(() => null)
+          fetch(`${API_BASE_URL}/api/products`).catch(() => null),
+          fetch(`${API_BASE_URL}/api/inquiries`).catch(() => null),
+          fetch(`${API_BASE_URL}/api/orders`).catch(() => null),
+          fetch(`${API_BASE_URL}/api/admin/metrics`).catch(() => null),
+          fetch(`${API_BASE_URL}/api/profiles/artisans`).catch(() => null),
+          fetch(`${API_BASE_URL}/api/profiles/buyers`).catch(() => null)
         ]);
 
         if (prodRes && prodRes.ok) {
@@ -116,7 +117,7 @@ export default function App() {
         const token = localStorage.getItem('token');
         if (token) {
           try {
-            const meRes = await fetch('/api/auth/me', {
+            const meRes = await fetch(`${API_BASE_URL}/api/auth/me`, {
               headers: { Authorization: `Bearer ${token}` }
             });
             const meData = await meRes.json();
@@ -287,7 +288,7 @@ export default function App() {
 
   const handleUpdateArtisanProfile = async (profile: ArtisanProfile) => {
     try {
-      await fetch(`http://localhost:3000/api/artisans/${profile.email}`, {
+      await fetch(`${API_BASE_URL}/api/artisans/${profile.email}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(profile)
@@ -301,7 +302,7 @@ export default function App() {
 
   const handleUpdateBuyerProfile = async (profile: BuyerProfile) => {
     try {
-      await fetch(`http://localhost:3000/api/buyers/${profile.email}`, {
+      await fetch(`${API_BASE_URL}/api/buyers/${profile.email}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(profile)
@@ -357,7 +358,7 @@ export default function App() {
   const handleUpdateProduct = async (updatedProduct: Product) => {
     setProducts(prev => prev.map(p => (p.id === updatedProduct.id ? updatedProduct : p)));
     try {
-      await fetch(`/api/products/${updatedProduct.id}`, {
+      await fetch(`${API_BASE_URL}/api/products/${updatedProduct.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(updatedProduct)
@@ -385,7 +386,7 @@ export default function App() {
     );
 
     try {
-      await fetch(`/api/inquiries/${inquiryId}`, {
+      await fetch(`${API_BASE_URL}/api/inquiries/${inquiryId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -427,14 +428,14 @@ export default function App() {
     );
 
     try {
-      await fetch(`/api/orders/${orderId}/status`, {
+      await fetch(`${API_BASE_URL}/api/orders/${orderId}/status`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status, note })
       });
       
       // Refresh products to sync inventory changes
-      fetch('/api/products').then(r => r.json()).then(data => {
+      fetch(`${API_BASE_URL}/api/products`).then(r => r.json()).then(data => {
         if (data.success && data.products) setProducts(data.products);
       }).catch(e => console.warn('Failed to refresh products:', e));
 
@@ -446,7 +447,7 @@ export default function App() {
   const handleUpdateInquiryStatus = async (inquiryId: string, status: any) => {
     setInquiries(prev => prev.map(i => (i.id === inquiryId ? { ...i, status } : i)));
     try {
-      await fetch(`/api/inquiries/${inquiryId}`, {
+      await fetch(`${API_BASE_URL}/api/inquiries/${inquiryId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status })
@@ -486,7 +487,7 @@ export default function App() {
     setInquiries(prev => [newInquiry, ...prev]);
 
     try {
-      await fetch('/api/inquiries', {
+      await fetch(`${API_BASE_URL}/api/inquiries`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(newInquiry)
@@ -557,20 +558,20 @@ export default function App() {
 
     const updateBackend = async () => {
       try {
-        await fetch('/api/orders', {
+        await fetch(`${API_BASE_URL}/api/orders`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(newOrder)
         });
         
-        await fetch(`/api/inquiries/${inquiry.id}`, {
+        await fetch(`${API_BASE_URL}/api/inquiries/${inquiry.id}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ status: 'accepted' })
         });
 
         // Refresh products to sync inventory (Reserved quantity increases)
-        fetch('/api/products').then(r => r.json()).then(data => {
+        fetch(`${API_BASE_URL}/api/products`).then(r => r.json()).then(data => {
           if (data.success && data.products) setProducts(data.products);
         }).catch(e => console.warn('Failed to refresh products:', e));
       } catch (e) {
