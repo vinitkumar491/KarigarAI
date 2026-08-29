@@ -171,30 +171,7 @@ export const ArtisanDashboard: React.FC<ArtisanDashboardProps> = ({
 
   useEffect(() => {
     // Basic mock conversations that exist independently of RFQs
-    const baseConversations: ChatConversation[] = [
-      {
-        id: 'conv1',
-        participantId: 'buyer1',
-        participantName: 'Rahul Verma',
-        participantRole: 'buyer',
-        participantAvatar: 'https://i.pravatar.cc/150?u=buyer1',
-        participantOrg: 'FabIndia Sourcing',
-        unreadCount: 2,
-        updatedAt: new Date().toISOString(),
-        lastMessage: undefined
-      },
-      {
-        id: 'conv2',
-        participantId: 'buyer2',
-        participantName: 'Sneha Patel',
-        participantRole: 'buyer',
-        participantAvatar: 'https://i.pravatar.cc/150?u=buyer2',
-        participantOrg: 'Reliance Retail',
-        unreadCount: 0,
-        updatedAt: new Date(Date.now() - 86400000).toISOString(),
-        lastMessage: undefined
-      }
-    ];
+    const baseConversations: ChatConversation[] = [];
 
     const fetchMessages = async () => {
       try {

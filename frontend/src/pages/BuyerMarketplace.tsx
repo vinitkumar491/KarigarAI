@@ -108,19 +108,7 @@ export const BuyerMarketplace: React.FC<BuyerMarketplaceProps> = ({
 
   useEffect(() => {
     // Static mock data
-    const baseConversations: ChatConversation[] = [
-      {
-        id: 'conv1',
-        participantId: 'artisan1',
-        participantName: 'Ramesh Kumhar',
-        participantRole: 'artisan',
-        participantAvatar: 'https://i.pravatar.cc/150?u=artisan1',
-        participantOrg: 'Bastar Terracotta Co.',
-        unreadCount: 1,
-        updatedAt: new Date().toISOString(),
-        lastMessage: undefined
-      }
-    ];
+    const baseConversations: ChatConversation[] = [];
 
     const fetchMessages = async () => {
       try {
