@@ -69,6 +69,20 @@ export const AuthPage: React.FC<AuthPageProps> = ({
     setLoginError(null);
   };
 
+  const handleFillArtisanCredentials = () => {
+    setLoginRole('artisan');
+    setLoginIdentifier('a@gmail.com');
+    setLoginPassword('123456');
+    setLoginError(null);
+  };
+
+  const handleFillBuyerCredentials = () => {
+    setLoginRole('buyer');
+    setLoginIdentifier('b@gmail.com');
+    setLoginPassword('123456');
+    setLoginError(null);
+  };
+
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoginError(null);
@@ -324,17 +338,48 @@ export const AuthPage: React.FC<AuthPageProps> = ({
                     <ShieldCheck className="w-5 h-5 text-teal-400" />
                   </div>
                   <div>
-                    <h3 className="text-sm font-bold text-teal-300">Admin Credentials</h3>
-                    <span className="text-xs text-slate-400">Official Monitoring Access</span>
+                    <h3 className="text-sm font-bold text-white">Demo Credentials</h3>
+                    <span className="text-xs text-slate-400">1-Click Auto Fill Options</span>
                   </div>
                 </div>
-                <div className="space-y-3 text-sm font-medium mb-6">
-                  <div className="flex justify-between"><span className="text-slate-400">Email:</span> <span className="text-teal-200">admin@karigarai.com</span></div>
-                  <div className="flex justify-between"><span className="text-slate-400">Password:</span> <span className="text-amber-200">Admin#2026</span></div>
+
+                <div className="space-y-4">
+                  {/* Artisan */}
+                  <div className="bg-white/5 rounded-xl p-4 border border-white/10">
+                    <div className="flex justify-between items-center mb-3">
+                      <span className="text-sm font-bold text-amber-300">Artisan</span>
+                      <button onClick={handleFillArtisanCredentials} className="px-3 py-1.5 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 rounded-lg text-xs font-bold transition-all">Auto Fill</button>
+                    </div>
+                    <div className="space-y-1.5 text-xs font-medium">
+                      <div className="flex justify-between"><span className="text-slate-400">Email:</span> <span className="text-amber-100">a@gmail.com</span></div>
+                      <div className="flex justify-between"><span className="text-slate-400">Pass:</span> <span className="text-amber-100">123456</span></div>
+                    </div>
+                  </div>
+
+                  {/* Buyer */}
+                  <div className="bg-white/5 rounded-xl p-4 border border-white/10">
+                    <div className="flex justify-between items-center mb-3">
+                      <span className="text-sm font-bold text-blue-300">Buyer</span>
+                      <button onClick={handleFillBuyerCredentials} className="px-3 py-1.5 bg-blue-500/20 hover:bg-blue-500/30 text-blue-300 rounded-lg text-xs font-bold transition-all">Auto Fill</button>
+                    </div>
+                    <div className="space-y-1.5 text-xs font-medium">
+                      <div className="flex justify-between"><span className="text-slate-400">Email:</span> <span className="text-blue-100">b@gmail.com</span></div>
+                      <div className="flex justify-between"><span className="text-slate-400">Pass:</span> <span className="text-blue-100">123456</span></div>
+                    </div>
+                  </div>
+
+                  {/* Admin */}
+                  <div className="bg-white/5 rounded-xl p-4 border border-white/10">
+                    <div className="flex justify-between items-center mb-3">
+                      <span className="text-sm font-bold text-teal-300">Admin</span>
+                      <button onClick={handleFillAdminCredentials} className="px-3 py-1.5 bg-teal-500/20 hover:bg-teal-500/30 text-teal-300 rounded-lg text-xs font-bold transition-all">Auto Fill</button>
+                    </div>
+                    <div className="space-y-1.5 text-xs font-medium">
+                      <div className="flex justify-between"><span className="text-slate-400">Email:</span> <span className="text-teal-100">admin@karigarai.com</span></div>
+                      <div className="flex justify-between"><span className="text-slate-400">Pass:</span> <span className="text-teal-100">Admin#2026</span></div>
+                    </div>
+                  </div>
                 </div>
-                <button onClick={handleFillAdminCredentials} className="w-full flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 text-white py-3 rounded-xl text-sm font-bold transition-all border border-white/10">
-                  <Building2 className="w-4 h-4" /> <span>1-Click Auto Fill</span>
-                </button>
               </motion.div>
             </div>
           </motion.div>
