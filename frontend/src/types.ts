@@ -176,6 +176,10 @@ export interface Order {
   artisanLocation: string;
   items: OrderItem[];
   totalAmount: number;
+  advanceAmount?: number;
+  remainingAmount?: number;
+  advancePaymentId?: string;
+  finalPaymentId?: string;
   shippingAddress: string;
   deliveryCity: string;
   status: OrderStatus;

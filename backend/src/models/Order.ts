@@ -22,6 +22,10 @@ export interface IOrder extends Document {
   artisanLocation?: string;
   items: IOrderItem[];
   totalAmount: number;
+  advanceAmount?: number;
+  remainingAmount?: number;
+  advancePaymentId?: string;
+  finalPaymentId?: string;
   shippingAddress: string;
   deliveryCity: string;
   status: string;
@@ -63,6 +67,10 @@ const OrderSchema: Schema = new Schema(
     
     items: [OrderItemSchema],
     totalAmount: { type: Number, required: true },
+    advanceAmount: { type: Number },
+    remainingAmount: { type: Number },
+    advancePaymentId: { type: String },
+    finalPaymentId: { type: String },
     
     shippingAddress: { type: String, required: true },
     deliveryCity: { type: String, required: true },

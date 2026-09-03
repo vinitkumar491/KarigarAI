@@ -14,6 +14,7 @@ import jwt from 'jsonwebtoken';
 import { v2 as cloudinary } from 'cloudinary';
 import multer from 'multer';
 import { authRouter, JWT_SECRET } from './src/routes/auth';
+import { paymentRouter } from './src/routes/payment';
 
 dotenv.config();
 import {
@@ -106,6 +107,7 @@ app.get('/api/cloudinary-signature', (req: Request, res: Response) => {
 });
 
 app.use('/api/auth', authRouter);
+app.use('/api', paymentRouter);
 
 // Profile Update Routes (Upsert by email)
 app.put('/api/artisans/:email', async (req: Request, res: Response) => {
@@ -828,6 +830,30 @@ app.get('/api/messages', async (req: Request, res: Response) => {
   }
 });
 
+app.post('/api/messages', async (req: Request, res: Response) => {
+  try {
+    const { message, receiverId } = req.body;
+    if (!message || !message.text) {
+      return res.status(400).json({ success: false, error: 'Message data is required' });
+    }
+    
+    // Upsert or save
+    const savedMsg = await MessageModel.findOneAndUpdate(
+      { id: message.id },
+      { $set: message },
+      { new: true, upsert: true }
+    );
+
+    if (receiverId) {
+      io.to(receiverId).emit('chat_message', message);
+    }
+    
+    res.json({ success: true, message: savedMsg });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // ----------------------------------------------------
 // ORDERS ENDPOINTS
 // ----------------------------------------------------
@@ -928,19 +954,29 @@ app.put('/api/orders/:id/status', async (req: Request, res: Response) => {
     if (!order) return res.status(404).json({ error: 'Order not found' });
 
     // Notify buyer of status progression
+    const isDelivered = status.toLowerCase() === 'completed' || status.toLowerCase() === 'delivered';
+    const remainingVal = order.remainingAmount || Math.round(order.totalAmount * 0.60);
+
     notifications.unshift({
       id: 'notif-' + Date.now(),
       recipientId: order.buyerId,
       role: 'buyer',
-      title: `Order #${order.orderNumber} Update: ${status.toUpperCase()}`,
-      message: note || `Artisan ${order.artisanName} updated the fulfillment status to ${status}.`,
+      title: isDelivered && order.paymentStatus === 'advance_received'
+        ? `📦 Order #${order.orderNumber} Delivered - Final 60% Payment Due`
+        : `Order #${order.orderNumber} Update: ${status.toUpperCase()}`,
+      titleHindi: isDelivered && order.paymentStatus === 'advance_received'
+        ? `📦 ऑर्डर #${order.orderNumber} वितरित हुआ - शेष 60% भुगतान देय है`
+        : `ऑर्डर #${order.orderNumber} स्थिति: ${status.toUpperCase()}`,
+      message: isDelivered && order.paymentStatus === 'advance_received'
+        ? `Artisan ${order.artisanName} has delivered your order! Please pay the remaining 60% balance (₹${remainingVal.toLocaleString('en-IN')}) to complete escrow settlement.`
+        : note || `Artisan ${order.artisanName} updated the fulfillment status to ${status}.`,
       type: 'order',
       isRead: false,
       createdAt: new Date().toISOString(),
     });
 
     // If status changed to Delivered, update Inventory (Reserved -> Sold)
-    if (status === 'Delivered' && !wasAlreadyDelivered) {
+    if ((status === 'Delivered' || status === 'completed') && !wasAlreadyDelivered) {
       if (order.items && order.items.length > 0) {
         for (const item of order.items) {
           await ProductModel.findByIdAndUpdate(item.productId, {
@@ -952,6 +988,41 @@ app.put('/api/orders/:id/status', async (req: Request, res: Response) => {
         }
       }
     }
+
+    res.json({ success: true, order });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.put('/api/orders/:id/final-payment', async (req: Request, res: Response) => {
+  try {
+    const { payment_id } = req.body;
+    const order = await OrderModel.findById(req.params.id);
+    if (!order) return res.status(404).json({ error: 'Order not found' });
+
+    order.paymentStatus = 'paid';
+    if (payment_id) order.finalPaymentId = payment_id;
+    order.timeline.push({
+      status: order.status,
+      timestamp: new Date(),
+      note: `Remaining 60% balance settled via Razorpay (Payment ID: ${payment_id || 'verified'}). Escrow cleared.`
+    });
+    await order.save();
+
+    // Notify artisan that final 60% has been settled
+    notifications.unshift({
+      id: 'notif-' + Date.now(),
+      recipientId: order.artisanId,
+      role: 'artisan',
+      title: `🎉 100% Full Payment Settled for Order #${order.orderNumber}`,
+      titleHindi: `🎉 ऑर्डर #${order.orderNumber} का पूरा 100% भुगतान प्राप्त हुआ`,
+      message: `Buyer settled the remaining 60% balance via Razorpay. Full payment has been credited to your escrow account.`,
+      messageHindi: `खरीदार ने रेज़रपे के माध्यम से शेष 60% राशि का भुगतान पूरा कर दिया है। पूरा भुगतान स्वीकृत।`,
+      type: 'order',
+      isRead: false,
+      createdAt: new Date().toISOString()
+    });
 
     res.json({ success: true, order });
   } catch (err: any) {

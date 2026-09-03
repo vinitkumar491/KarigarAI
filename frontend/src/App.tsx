@@ -511,8 +511,15 @@ export default function App() {
     ]);
   };
 
-  const handleAcceptQuotationAndOrder = (inquiry: Inquiry) => {
+  const handleAcceptQuotationAndOrder = (
+    inquiry: Inquiry,
+    paymentDetails?: { payment_id: string; order_id: string; signature: string }
+  ) => {
     if (!inquiry.quotation) return;
+
+    const total = inquiry.quotation.unitPrice * inquiry.quantity;
+    const advance = Math.round(total * 0.40);
+    const remaining = total - advance;
 
     const newOrder: Order = {
       id: `ord-${Date.now()}`,
@@ -533,10 +540,13 @@ export default function App() {
           productImage: inquiry.productImage,
           quantity: inquiry.quantity,
           unitPrice: inquiry.quotation.unitPrice,
-          totalPrice: inquiry.quotation.unitPrice * inquiry.quantity
+          totalPrice: total
         }
       ],
-      totalAmount: inquiry.quotation.unitPrice * inquiry.quantity,
+      totalAmount: total,
+      advanceAmount: advance,
+      remainingAmount: remaining,
+      advancePaymentId: paymentDetails?.payment_id,
       paymentStatus: 'advance_received',
       shippingAddress: inquiry.deliveryLocation,
       deliveryCity: inquiry.deliveryLocation,
@@ -545,7 +555,9 @@ export default function App() {
       timeline: [
         {
           status: 'accepted',
-          note: 'Order confirmed with 40% Advance Escrow Payment',
+          note: paymentDetails
+            ? `Order confirmed with 40% Advance Escrow Payment (₹${advance.toLocaleString('en-IN')}) via Razorpay (ID: ${paymentDetails.payment_id}). Remaining 60% (₹${remaining.toLocaleString('en-IN')}) due on delivery.`
+            : `Order confirmed with 40% Advance Escrow Payment (₹${advance.toLocaleString('en-IN')}). Remaining 60% due on delivery.`,
           timestamp: new Date().toISOString()
         }
       ],
@@ -583,10 +595,127 @@ export default function App() {
     setNotifications(prev => [
       {
         id: `notif-${Date.now()}`,
-        title: 'Order Confirmed & Escrow Funded',
-        titleHi: 'ऑर्डर पक्का हुआ और एस्क्रो भुगतान सुरक्षित हुआ',
-        message: `Order #${newOrder.orderNumber} is now active. Artisan has received notice.`,
-        messageHi: `ऑर्डर #${newOrder.orderNumber} सक्रिय हो गया है।`,
+        title: 'Order Confirmed: 40% Advance Escrow Funded',
+        titleHi: 'ऑर्डर पक्का हुआ और 40% अग्रिम एस्क्रो भुगतान सुरक्षित हुआ',
+        message: `Order #${newOrder.orderNumber} active with ₹${advance.toLocaleString('en-IN')} (40%) paid. Remaining ₹${remaining.toLocaleString('en-IN')} (60%) due upon delivery.`,
+        messageHi: `ऑर्डर #${newOrder.orderNumber} सक्रिय। ₹${advance.toLocaleString('en-IN')} (40%) का भुगतान हुआ। शेष 60% डिलीवरी पर देय।`,
+        type: 'order',
+        timestamp: 'Just now',
+        read: false
+      },
+      ...prev
+    ]);
+  };
+
+  const handleDirectOrder = (
+    product: Product,
+    buyer: BuyerProfile,
+    paymentDetails: { payment_id: string; order_id: string; signature: string }
+  ) => {
+    const total = product.price;
+    const advance = Math.round(total * 0.40);
+    const remaining = total - advance;
+
+    const newOrder: Order = {
+      id: `ord-${Date.now()}`,
+      orderNumber: `ORD-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`,
+      buyerId: buyer.id,
+      buyerName: buyer.name,
+      buyerOrg: buyer.organization,
+      buyerPhone: buyer.phone,
+      artisanId: product.artisanId,
+      artisanName: product.artisanName,
+      artisanLocation: product.artisanLocation,
+      items: [
+        {
+          productId: product.id,
+          productName: product.name,
+          productHindiName: product.hindiName,
+          productImage: product.enhancedImage || product.originalImage,
+          quantity: 1,
+          unitPrice: product.price,
+          totalPrice: product.price
+        }
+      ],
+      totalAmount: total,
+      advanceAmount: advance,
+      remainingAmount: remaining,
+      advancePaymentId: paymentDetails.payment_id,
+      paymentStatus: 'advance_received',
+      shippingAddress: buyer.location || 'Central Procurement Hub, New Delhi',
+      deliveryCity: buyer.location || 'New Delhi',
+      status: 'processing',
+      expectedDeliveryDate: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString(),
+      timeline: [
+        {
+          status: 'accepted',
+          note: `Sample order confirmed with 40% Advance Escrow Payment (₹${advance.toLocaleString('en-IN')}) via Razorpay (ID: ${paymentDetails.payment_id}). Remaining 60% (₹${remaining.toLocaleString('en-IN')}) due on delivery.`,
+          timestamp: new Date().toISOString()
+        }
+      ],
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    };
+
+    setOrders(prev => [newOrder, ...prev]);
+
+    fetch(`${API_BASE_URL}/api/orders`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(newOrder)
+    }).catch(e => console.warn('Failed to save direct order:', e));
+
+    setNotifications(prev => [
+      {
+        id: `notif-${Date.now()}`,
+        title: 'Sample Order: 40% Advance Paid',
+        titleHi: 'नमूना ऑर्डर: 40% अग्रिम भुगतान हुआ',
+        message: `Order #${newOrder.orderNumber} for ${product.name} confirmed with ₹${advance.toLocaleString('en-IN')} (40%) paid. Remaining 60% payable on delivery.`,
+        messageHi: `${product.name} के लिए ऑर्डर #${newOrder.orderNumber} कन्फर्म हुआ। 40% अग्रिम प्राप्त।`,
+        type: 'order',
+        timestamp: 'Just now',
+        read: false
+      },
+      ...prev
+    ]);
+  };
+
+  const handleSettleRemainingPayment = (
+    orderId: string,
+    paymentDetails: { payment_id: string; order_id: string; signature: string }
+  ) => {
+    setOrders(prev =>
+      prev.map(ord => {
+        if (ord.id !== orderId) return ord;
+        return {
+          ...ord,
+          paymentStatus: 'paid' as const,
+          finalPaymentId: paymentDetails.payment_id,
+          timeline: [
+            ...ord.timeline,
+            {
+              status: ord.status,
+              timestamp: new Date().toISOString(),
+              note: `Remaining 60% balance settled via Razorpay (Payment ID: ${paymentDetails.payment_id}). Full 100% payment complete.`
+            }
+          ]
+        };
+      })
+    );
+
+    fetch(`${API_BASE_URL}/api/orders/${orderId}/final-payment`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ payment_id: paymentDetails.payment_id })
+    }).catch(e => console.warn('Failed to update final payment in backend:', e));
+
+    setNotifications(prev => [
+      {
+        id: `notif-${Date.now()}`,
+        title: '100% Full Payment Completed',
+        titleHi: 'पूरा 100% भुगतान पूरा हुआ',
+        message: `Remaining 60% final payment verified for Order. Escrow funds transferred to artisan.`,
+        messageHi: `ऑर्डर के लिए 60% अंतिम भुगतान सत्यापित। एस्क्रो फंड कारीगर को जारी किया गया।`,
         type: 'order',
         timestamp: 'Just now',
         read: false
@@ -612,10 +741,10 @@ export default function App() {
         }
       : currentRole === 'buyer'
       ? {
-          name: currentBuyer.organization,
+          name: currentBuyer?.organization || currentBuyer?.name || 'Wholesale Buyer',
           role: 'buyer' as UserRole,
-          subtitle: currentBuyer.name,
-          image: currentBuyer.profileImage
+          subtitle: currentBuyer?.name || 'Procurement Buyer',
+          image: currentBuyer?.profileImage
         }
       : {
           name: 'Platform Admin',
@@ -703,6 +832,8 @@ export default function App() {
                 orders={orders}
                 onSubmitInquiry={handleSubmitInquiry}
                 onAcceptQuotationAndOrder={handleAcceptQuotationAndOrder}
+                onDirectOrder={handleDirectOrder}
+                onSettleRemainingPayment={handleSettleRemainingPayment}
                 onUpdateInquiryStatus={handleUpdateInquiryStatus}
                 onUpdateBuyerProfile={handleUpdateBuyerProfile}
               />

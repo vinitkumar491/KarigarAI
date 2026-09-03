@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { io, Socket } from 'socket.io-client';
 import { AIPhotoEnhancerModal } from '../components/AIPhotoEnhancerModal';
 import { SendQuotationModal } from '../components/SendQuotationModal';
-import { Product, Inquiry, Order, ArtisanProfile, ChatMessage, ChatConversation } from '../types';
+import { Product, Inquiry, Order, OrderStatus, ArtisanProfile, ChatMessage, ChatConversation } from '../types';
 import { ArtisanProfileModal } from '../components/ArtisanProfileModal';
 import { GoogleTranslate } from '../components/GoogleTranslate';
 import {
@@ -190,18 +190,22 @@ export const ArtisanDashboard: React.FC<ArtisanDashboardProps> = ({
         baseConversations.forEach(c => groupedConvs.set(c.id, c));
 
         rawInquiries.forEach(i => {
-          const convId = `conv-${i.buyerId || 'buyer_unk'}-${artisan.id}`;
+          // Exactly ONE conversation per buyer (person)
+          const bId = i.buyerId || 'buyer_unk';
+          const convId = `conv-${bId}-${artisan.id}`;
           let conv = groupedConvs.get(convId);
           
           const msgTimestamp = i.createdAt || new Date().toISOString();
           const isUnread = i.status === 'pending';
           
+          const cleanText = i.message?.trim() || `Bulk inquiry for ${i.productName}. Quantity: ${i.quantity} units, Target: ₹${i.targetPrice}/unit.`;
+          
           const newMsg: ChatMessage = {
             id: `msg-${i.id}`,
             conversationId: convId,
-            senderId: i.buyerId || 'buyer_unk',
+            senderId: bId,
             senderRole: 'buyer' as const,
-            text: i.message || `Bulk order request for ${i.productName}. Qty: ${i.quantity}, Target: ₹${i.targetPrice}.`,
+            text: cleanText,
             timestamp: msgTimestamp,
             isRead: !isUnread,
             inquiryId: i.id
@@ -212,11 +216,11 @@ export const ArtisanDashboard: React.FC<ArtisanDashboardProps> = ({
           if (!conv) {
             conv = {
               id: convId,
-              participantId: i.buyerId || 'buyer_unk',
-              participantName: i.buyerName || 'Buyer',
+              participantId: bId,
+              participantName: i.buyerName || 'Procurement Buyer',
               participantRole: 'buyer' as const,
               participantAvatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(i.buyerName || 'Buyer')}&background=0D9488&color=fff`,
-              participantOrg: i.buyerOrg,
+              participantOrg: i.buyerOrg || 'Enterprise Procurement Buyer',
               unreadCount: isUnread ? 1 : 0,
               updatedAt: msgTimestamp,
               lastMessage: newMsg
@@ -231,20 +235,54 @@ export const ArtisanDashboard: React.FC<ArtisanDashboardProps> = ({
           }
         });
 
-        // Add dbMessages lastMessage info to convos
+        // Add standalone or direct DB messages to the buyer's conversation
         dbMessages.forEach(msg => {
-          const conv = groupedConvs.get(msg.conversationId);
-          if (conv) {
+          let bId = '';
+          if (msg.senderRole === 'buyer') {
+            bId = msg.senderId;
+          } else {
+            const clean = msg.conversationId.replace(/^conv-/, '');
+            const parts = clean.split('-');
+            const other = parts.find(p => p !== artisan.id && p !== 'direct' && !p.startsWith('inq') && p.length > 5);
+            bId = other || parts[0] || 'buyer_unk';
+          }
+          const convId = `conv-${bId}-${artisan.id}`;
+          msg.conversationId = convId;
+
+          let conv = groupedConvs.get(convId);
+          if (!conv) {
+            conv = {
+              id: convId,
+              participantId: bId,
+              participantName: 'Procurement Buyer',
+              participantRole: 'buyer',
+              participantAvatar: `https://ui-avatars.com/api/?name=Buyer&background=0D9488&color=fff`,
+              participantOrg: 'Direct Buyer Discussion',
+              unreadCount: 0,
+              updatedAt: msg.timestamp,
+              lastMessage: msg
+            };
+            groupedConvs.set(convId, conv);
+          } else {
             if (new Date(msg.timestamp) > new Date(conv.updatedAt)) {
-               conv.updatedAt = msg.timestamp;
-               conv.lastMessage = msg;
+              conv.updatedAt = msg.timestamp;
+              conv.lastMessage = msg;
             }
           }
         });
 
-        setConversations(Array.from(groupedConvs.values()).sort((a,b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()));
-        // Sort all messages by timestamp
+        const sortedConvs = Array.from(groupedConvs.values()).sort((a,b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
+        setConversations(sortedConvs);
         setMessages(allMessages.sort((a,b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()));
+
+        if (sortedConvs.length > 0) {
+          setActiveConversationId(prev => {
+            if (!prev || !sortedConvs.some(c => c.id === prev)) {
+              return sortedConvs[0].id;
+            }
+            return prev;
+          });
+        }
       } catch (err) {
         console.error('Failed to fetch messages', err);
       }
@@ -264,7 +302,7 @@ export const ArtisanDashboard: React.FC<ArtisanDashboardProps> = ({
       conversationId: activeConversationId,
       senderId: artisan.id,
       senderRole: 'artisan',
-      text: newMessageText,
+      text: newMessageText.trim(),
       timestamp: new Date().toISOString(),
       isRead: true
     };
@@ -276,6 +314,16 @@ export const ArtisanDashboard: React.FC<ArtisanDashboardProps> = ({
         receiverId: activeConv.participantId
       });
     }
+
+    // Persist to backend database
+    fetch(`${API_BASE_URL}/api/messages`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        message: newMsg,
+        receiverId: activeConv.participantId
+      })
+    }).catch(e => console.warn('Failed to persist message:', e));
     
     setMessages([...messages, newMsg]);
     setNewMessageText('');
@@ -949,8 +997,23 @@ export const ArtisanDashboard: React.FC<ArtisanDashboardProps> = ({
                                 <div className="text-sm font-bold text-teal-600 mb-1">{order.orderNumber}</div>
                                 <h4 className="text-lg font-extrabold text-slate-900">{order.buyerOrg || order.buyerName}</h4>
                                 <div className="text-sm text-slate-500">
-                                  Total Amount: <span className="font-bold text-slate-700">₹{order.totalAmount.toLocaleString('en-IN')}</span> {order.paymentStatus === 'advance_received' || order.paymentStatus === 'escrow' ? '(Advance Escrow Paid)' : ''}
+                                  Total Amount: <span className="font-bold text-slate-700">₹{order.totalAmount.toLocaleString('en-IN')}</span>
                                 </div>
+                                {(() => {
+                                  const advance = order.advanceAmount || Math.round(order.totalAmount * 0.40);
+                                  const remaining = order.remainingAmount || (order.totalAmount - advance);
+                                  const isPaid = order.paymentStatus === 'paid';
+                                  return (
+                                    <div className="mt-2 flex flex-wrap gap-2 text-xs">
+                                      <span className="bg-teal-50 text-teal-800 border border-teal-200 px-2.5 py-1 rounded-lg font-medium">
+                                        40% Advance: <strong>₹{advance.toLocaleString('en-IN')}</strong> (Escrow ✓)
+                                      </span>
+                                      <span className={`${isPaid ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-amber-50 text-amber-800 border-amber-200'} border px-2.5 py-1 rounded-lg font-medium`}>
+                                        60% Balance: <strong>₹{remaining.toLocaleString('en-IN')}</strong> ({isPaid ? 'Settled & Cleared ✓' : 'Due on Delivery'})
+                                      </span>
+                                    </div>
+                                  );
+                                })()}
                               </div>
 
                               <div className="flex flex-wrap items-center gap-2">
@@ -977,7 +1040,7 @@ export const ArtisanDashboard: React.FC<ArtisanDashboardProps> = ({
                                         if (stage.id === 'processing') note = 'Started crafting the products.';
                                         if (stage.id === 'ready') note = 'Products are ready for dispatch.';
                                         if (stage.id === 'shipped') note = 'Order has been shipped.';
-                                        if (stage.id === 'completed') note = 'Order delivered successfully.';
+                                        if (stage.id === 'completed') note = 'Order delivered successfully. Final 60% settlement requested from buyer.';
                                         onUpdateOrderStatus(order.id, stage.id, note);
                                       }}
                                     >
