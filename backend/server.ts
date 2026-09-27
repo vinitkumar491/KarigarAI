@@ -109,6 +109,18 @@ app.get('/api/cloudinary-signature', (req: Request, res: Response) => {
 app.use('/api/auth', authRouter);
 app.use('/api', paymentRouter);
 
+// ----------------------------------------------------
+// HEALTH CHECK ENDPOINT
+// ----------------------------------------------------
+app.get('/api/health', (_req: Request, res: Response) => {
+  res.json({
+    status: 'ok',
+    service: 'KarigarAI Backend',
+    timestamp: new Date().toISOString(),
+    uptime: Math.floor(process.uptime()),
+  });
+});
+
 // Profile Update Routes (Upsert by email)
 app.put('/api/artisans/:email', async (req: Request, res: Response) => {
   try {
@@ -1234,6 +1246,30 @@ app.get('/api/profiles/buyers', async (req: Request, res: Response) => {
 // VITE DEV MIDDLEWARE / STATIC ASSETS
 // ----------------------------------------------------
 
+// ----------------------------------------------------
+// SELF-PING KEEPALIVE (prevents free-tier host sleep)
+// ----------------------------------------------------
+const KEEPALIVE_INTERVAL_MS = 10 * 60 * 1000; // 10 minutes
+
+function startKeepalive(port: number) {
+  const backendUrl = process.env.BACKEND_URL || `http://localhost:${port}`;
+  const healthUrl = `${backendUrl}/api/health`;
+
+  setInterval(async () => {
+    try {
+      const { default: nodeFetch } = await import('node-fetch' as any).catch(() => ({ default: null }));
+      const fetcher = nodeFetch || fetch; // use native fetch (Node 18+) as fallback
+      const res = await (fetcher as typeof fetch)(healthUrl);
+      const data = await res.json() as { status: string; uptime: number };
+      console.log(`[Keepalive] ✅ Health ping OK — status: ${data.status}, uptime: ${data.uptime}s`);
+    } catch (err: any) {
+      console.warn(`[Keepalive] ⚠️  Health ping failed: ${err.message}`);
+    }
+  }, KEEPALIVE_INTERVAL_MS);
+
+  console.log(`[Keepalive] 🔄 Self-ping scheduled every ${KEEPALIVE_INTERVAL_MS / 60000} minutes → ${healthUrl}`);
+}
+
 async function startServer() {
   try {
     const mongoUri = process.env.MONGODB_URI || "mongodb+srv://krajendrakumar491_db_user:62jrqlpBLAVb5WKW@cluster0.og6rxvx.mongodb.net/karigarai_db";
@@ -1245,6 +1281,7 @@ async function startServer() {
 
   server.listen(PORT, '0.0.0.0', () => {
     console.log(`KarigarAI Server & Socket.io running on port ${PORT}`);
+    startKeepalive(PORT);
   });
 }
 
